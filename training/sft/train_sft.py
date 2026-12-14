@@ -47,10 +47,10 @@ def run_sft(
         return summary
 
     try:
-        from peft import LoraConfig
-        from trl import SFTConfig, SFTTrainer
+        from peft import LoraConfig  # type: ignore[import-not-found]
+        from trl import SFTConfig, SFTTrainer  # type: ignore[import-not-found]
 
-        from datasets import Dataset
+        from datasets import Dataset  # type: ignore[import-not-found]
     except ImportError as exc:
         raise RuntimeError(
             "Install optional ML extras (`pip install -e .[ml]`) to run live SFT training."
