@@ -12,6 +12,91 @@ Frontier EvalForge is a modular, production-oriented reference platform demonstr
 
 ## Architecture
 
+### Interactive System Diagram (Mermaid)
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'background': 'transparent', 'primaryColor': '#1e293b', 'primaryTextColor': '#f8fafc', 'primaryBorderColor': '#38bdf8', 'lineColor': '#94a3b8', 'secondaryColor': '#0f172a', 'tertiaryColor': 'transparent'}}}%%
+flowchart TB
+    subgraph K8S["Kubernetes Deployment Boundary (AWS EKS / Local)"]
+        direction TB
+
+        subgraph PRES["1. Presentation Layer"]
+            direction LR
+            DASH["React + TypeScript Dashboard<br/>(11 Live Views • Recharts)"]
+            CLI["Typer CLI<br/>(evalforge)"]
+            API_CLI["REST / OpenAPI Clients<br/>(Pydantic v2 • /docs)"]
+        end
+
+        subgraph CTRL["2. Trusted Control Plane (FastAPI)"]
+            direction LR
+            AUTH["JWT Auth & RBAC<br/>(PBKDF2 • Audit Trail)"]
+            ADAPT["Model Adapters<br/>(Det-Dev • HF/Llama • OpenAI • Anthropic)"]
+            REG["Dataset Registry<br/>(SHA-256 • Group-Aware Splits)"]
+            JOBS["Durable Job Control<br/>(Leases • Cancel • Idempotency)"]
+        end
+
+        subgraph ORCH["3. AI Orchestration & Data Quality"]
+            direction LR
+            SYNTH["Synthetic Task Engine<br/>(10 Domains • 4 Difficulties)"]
+            TAX["Taxonomy Engine<br/>(30 Subcategories)"]
+            CONTAM["Contamination Gate<br/>(SHA-256 • MinHash LSH • TF-IDF)"]
+            LG["LangGraph Orchestrator<br/>(Stateful Budgets & Traces)"]
+            MCP["MCP Tool Server<br/>(Typed • Least-Privilege RBAC)"]
+        end
+
+        subgraph SANDBOX["4. UNTRUSTED EXECUTION BOUNDARY (Docker / Optional gVisor • Fail-Closed)"]
+            direction LR
+            WORKERS["Persistent Distributed Workers<br/>(Ray Remote / Bounded Pool • Retry)"]
+            ENVS["6 Verifiable Gymnasium RL Environments<br/>Python Sandbox • Java Runner • Read-Only SQL<br/>Safe Math Parser • MCP Tool-Use • Agentic"]
+        end
+
+        subgraph TRUSTED["5. TRUSTED EVALUATION, RLVR REWARD & POST-TRAINING"]
+            direction LR
+            GRADERS["Independent Graders & Calibration<br/>(Parent-Side Expected Answer Isolation)"]
+            REWARD["Verifiable Reward Engine (RLVR)<br/>(Correctness-Dominated • Hypothesis-Tested)"]
+            SIGNALS["Training Signal Export<br/>(Held-Out Excluded • SFT • DPO • GRPO)"]
+            TRAIN["PEFT / LoRA Trainers<br/>(TRL SFT • DPO • RLVR GRPO)"]
+            GAPS["Capability Analyzer & Pass@k Stats<br/>(Baseline vs Candidate Δ • Regression Gate)"]
+        end
+
+        subgraph DATA["6. Data & Artifact Plane"]
+            direction LR
+            PG["PostgreSQL / SQLite<br/>(SQLAlchemy 2.0 • Alembic)"]
+            REDIS["Redis (Optional)<br/>(Cache & Queue)"]
+            OBJ["Immutable Object Store / MinIO / S3<br/>(Write-Once SHA-256 • Checkpoints)"]
+        end
+
+        subgraph GOV["7. Governance, Responsible AI & Observability"]
+            direction LR
+            OBS["OpenTelemetry • Prometheus<br/>Grafana • MLflow"]
+            RAI["Responsible AI & Bias Gate<br/>(PII • Prompt-Injection • Counterfactual Bias)"]
+            CICD["CI/CD & IaC<br/>(Docker • Helm • Terraform • GitHub Actions)"]
+        end
+
+        PRES -->|"REST / JWT"| CTRL
+        CTRL <--> ORCH
+        CTRL -->|"Untrusted Dispatch"| SANDBOX
+        WORKERS --> ENVS
+        SANDBOX -->|"Outputs Only"| TRUSTED
+        GRADERS --> REWARD --> SIGNALS --> TRAIN
+        REWARD --> GAPS
+        GAPS -->|"Closed-Loop Targeted Tasks"| ORCH
+        SANDBOX -->|"State & Artifacts"| DATA
+        TRUSTED -->|"Traces & Gate Checks"| GOV
+    end
+
+    style K8S fill:none,stroke:#64748b,stroke-width:2px,stroke-dasharray: 8 4
+    style PRES fill:none,stroke:#38bdf8,stroke-width:2px
+    style CTRL fill:none,stroke:#818cf8,stroke-width:2px
+    style ORCH fill:none,stroke:#a78bfa,stroke-width:2px
+    style SANDBOX fill:none,stroke:#ef4444,stroke-width:3px,stroke-dasharray: 8 4
+    style TRUSTED fill:none,stroke:#10b981,stroke-width:3px
+    style DATA fill:none,stroke:#f59e0b,stroke-width:2px
+    style GOV fill:none,stroke:#06b6d4,stroke-width:2px
+```
+
+### Architecture Diagram (Transparent SVG / Excalidraw)
+
 ![Frontier EvalForge Architecture](docs/architecture/frontier-evalforge.svg)
 
 Editable Excalidraw source: [docs/architecture/frontier-evalforge.excalidraw](docs/architecture/frontier-evalforge.excalidraw)
