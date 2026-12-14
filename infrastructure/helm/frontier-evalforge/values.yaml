@@ -1,0 +1,20 @@
+replicaCount: 2
+image:
+  repository: ghcr.io/frontier-evalforge/api
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8000
+worker:
+  replicas: 4
+  runtimeClassName: "" # Optional: set to "gvisor" when gVisor RuntimeClass is installed
+  gpuEnabled: false
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: 1000m
+    memory: 2Gi

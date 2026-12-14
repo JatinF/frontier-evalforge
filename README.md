@@ -1,0 +1,139 @@
+# Frontier EvalForge
+
+**Verifiable AI Training, Reinforcement Learning & Evaluation Infrastructure**
+
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-blue.svg)](pyproject.toml)
+[![Coverage: 88%](https://img.shields.io/badge/Coverage-88%25-brightgreen.svg)](docs/reports/TEST_RESULTS.md)
+[![Ruff & Mypy: Passing](https://img.shields.io/badge/Lint%20%26%20Types-0%20Errors-brightgreen.svg)](docs/reports/TEST_RESULTS.md)
+
+Frontier EvalForge is a modular, production-oriented reference platform demonstrating how engineering infrastructure systematically evaluates and improves large language models through verifiable reinforcement learning environments, deterministic rewards (RLVR), synthetic task generation, contamination detection, distributed execution, and closed-loop post-training signal generation.
+
+---
+
+## Architecture
+
+![Frontier EvalForge Architecture](docs/architecture/frontier-evalforge.svg)
+
+Editable Excalidraw source: [docs/architecture/frontier-evalforge.excalidraw](docs/architecture/frontier-evalforge.excalidraw)
+
+---
+
+## Problem Statement
+
+Most AI application repositories treat models as static black-box APIs. Frontier model improvement requires the opposite: **evaluation and training infrastructure** capable of generating solvable targeted tasks, preventing train/eval contamination, executing untrusted model outputs inside isolated environments, computing tamper-resistant verifiable rewards, diagnosing capability regressions, and exporting validated SFT/DPO/GRPO training signals.
+
+## Key Engineering Capabilities
+
+- **Synthetic Task Generation (10 Domains, 4 Difficulties)**: Deterministic template engine (credential-free) + model-adapter interface generating parameterized tasks across Python algorithms, debugging, data transformation, backend idempotency, Java, SQL, math, tool selection, tool arguments, multi-step agentic workflows, and Responsible AI.
+- **Reference Solution Verification**: Every generated task is executed against its reference solution before dataset promotion.
+- **Evaluation Taxonomy Engine (30 Subcategories)**: Hierarchical coverage tracking across Software Engineering, Reasoning, Tool Usage, Agentic Workflows, Data Engineering, and Responsible AI with underrepresented capability detection.
+- **4-Layer Contamination Detection**: Canonical SHA-256 exact hash, 128-permutation MinHash LSH, TF-IDF cosine semantic similarity, and external benchmark overlap with automated quarantine.
+- **6 Gymnasium-Compatible Verifiable RL Environments**: Python (isolated subprocess sandbox), Java (JDK / static verifier + Maven JUnit runner), SQL (read-only SQLite fixtures), Math (SymPy symbolic equivalence), Tool-Use (MCP server), and Agentic Workflows (multi-step episode replay).
+- **Correctness-Dominated RLVR Reward Engine**: Physically separated from candidate execution; failed or constraint-violating solutions are strictly capped below passing thresholds (verified via Hypothesis property tests).
+- **LangGraph Orchestration & MCP Tool Server**: Stateful multi-stage improvement graph (`generate -> validate -> contamination -> evaluate -> targeted_curation`) and least-privilege typed MCP tools (`calculator`, `dataset_stats`, `pii_scanner`).
+- **Distributed Multi-Worker Execution**: Bounded concurrency with backpressure, worker telemetry, transient failure retry/recovery, and optional Ray cluster backend.
+- **Training Signal Pipeline & Post-Training**: Exports validated SFT, DPO chosen/rejected pairs, and GRPO reward datasets (JSONL & Parquet) with reproducible TRL + PEFT LoRA training entrypoints.
+- **React + TypeScript Control Plane Dashboard**: 11 live API-driven views (Overview, Model Comparison, Capability Heatmap, Dataset Explorer, Contamination Analysis, Evaluation Explorer, Agent Trajectories, Reward Analytics, Training Experiments, Responsible AI, Infrastructure) — zero hardcoded metrics.
+
+---
+
+## Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| Control Plane & API | Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2.0, Alembic, PyJWT |
+| AI & Agent Orchestration | LangGraph, Model Context Protocol (MCP), OpenAI / Anthropic / Local HF Adapters |
+| RL & Post-Training | Gymnasium, SymPy, Hugging Face TRL (SFT / DPO / GRPO), PEFT LoRA |
+| Data & Contamination | PostgreSQL / SQLite, MinIO / Local Content-Addressed Object Store, PyArrow, Parquet, `datasketch` MinHash LSH, `scikit-learn` TF-IDF |
+| Multi-Language Runner | Isolated Python Subprocess Sandbox, Java 21 + Maven + JUnit 5 (`java-runner/`) |
+| Frontend | React 18, TypeScript, Vite, Recharts, Vitest |
+| Observability & Infra | OpenTelemetry, Prometheus, Grafana, MLflow, Docker Compose, Kubernetes, Helm, Terraform (AWS EKS), GitHub Actions |
+
+---
+
+## Quickstart (Local, Zero External Credentials Required)
+
+```bash
+# 1. Create virtual environment and install pinned dependencies
+python -m venv .venv
+# Windows PowerShell: .\.venv\Scripts\Activate.ps1
+# Linux/macOS: source .venv/bin/activate
+pip install -e ".[dev]"
+
+# 2. Run the complete 18-step end-to-end demonstration
+python scripts/run_demo.py --count 60
+
+# 3. Run the 1,000-task local benchmark & distributed scaling suite
+python scripts/run_benchmarks.py
+
+# 4. Start the FastAPI Control Plane
+uvicorn apps.api.main:app --host 127.0.0.1 --port 8000 --reload
+
+# 5. Start the React + TypeScript Dashboard (separate terminal)
+cd apps/dashboard && npm install && npm run dev
+```
+
+OpenAPI interactive docs: `http://127.0.0.1:8000/docs`  
+Dashboard UI: `http://127.0.0.1:5173`
+
+---
+
+## Measured Local Benchmark Results
+
+All results below were measured locally via `python scripts/run_benchmarks.py` and `python scripts/run_demo.py --count 60` on Windows 11 (8 logical CPUs, 31.4 GB RAM, CPU-only) in explicitly labeled `deterministic_dev` mode. Full details: [docs/reports/BENCHMARK_RESULTS.md](docs/reports/BENCHMARK_RESULTS.md).
+
+| Metric | Measured Result |
+|---|---|
+| Synthetic Task Generation (1,000 tasks) | **812.91 ms** (**1,230.15 tasks/sec**) |
+| Taxonomy Coverage | **29 / 30 subcategories (96.67%)** across 4 difficulties |
+| Reference Solution Validation | **60 / 60 (100% solvable, 0 rejected)** |
+| Contamination Scan (62 tasks w/ seeded duplicates) | **462.12 ms** (exact + near + semantic quarantined) |
+| 1-Worker Eval Throughput (60 tasks) | **7.21 tasks/sec** (8,326.4 ms) |
+| 4-Worker Eval Throughput (60 tasks + 1 recovered failure) | **15.23 tasks/sec** (3,939.3 ms, **2.11x speedup**, **0 failed**) |
+| Python Test Suite & Coverage | **16 / 16 passed**, **88% coverage**, 0 Ruff / 0 Mypy errors |
+| React TypeScript Dashboard | `tsc && vite build` passed, `vitest run` passed |
+
+---
+
+## Testing & Verification
+
+```bash
+# Python lint, static type check, and full test suite with coverage
+ruff check evalforge apps training tests scripts
+mypy evalforge apps
+pytest --cov=evalforge --cov=apps --cov-report=term-missing
+
+# Frontend typecheck, production build, and unit tests
+cd apps/dashboard && npm run build && npm test
+
+# Java JUnit runner (requires JDK 21 + Maven)
+cd java-runner && mvn test
+```
+
+---
+
+## Documentation & Audit Reports
+
+- [Architecture Decision Records (ADRs)](docs/decisions/ADRS.md)
+- [Evaluation, RLVR & Contamination Methodology](docs/methodology/METHODOLOGY.md)
+- [Security Threat Model](docs/security/THREAT_MODEL.md)
+- [Implementation Status](docs/reports/IMPLEMENTATION_STATUS.md)
+- [Test Results](docs/reports/TEST_RESULTS.md)
+- [Benchmark Results](docs/reports/BENCHMARK_RESULTS.md)
+- [Security Validation](docs/reports/SECURITY_VALIDATION.md)
+- [Deployment Readiness](docs/reports/DEPLOYMENT_READINESS.md)
+- [Final Engineering Audit](docs/reports/FINAL_ENGINEERING_AUDIT.md)
+- [Portfolio Engineering Evidence](docs/reports/RESUME_EVIDENCE.md)
+
+---
+
+## Known Limitations
+
+- **Local CPU-Only Verification**: Live GPU post-training (SFT/DPO/GRPO) and external paid LLM API runs were not executed on the local CPU-only workstation; training scripts were verified in `--dry-run` mode and deterministic adapters are explicitly tagged `execution_mode: "deterministic_dev"`.
+- **Environment Binaries**: Docker Engine, JDK/Maven, Helm, and Terraform were not installed on the local verification host; their manifests and tests are implemented and wired into `.github/workflows/ci.yml`.
+- **Contamination Scope**: Contamination detection scans registered datasets and reference benchmarks; it cannot verify absence of overlap in closed third-party pretraining corpora.
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE).

@@ -1,0 +1,142 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: frontier-evalforge
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: evalforge-api-sa
+  namespace: frontier-evalforge
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: evalforge-api-role
+  namespace: frontier-evalforge
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps", "pods"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: evalforge-api-rb
+  namespace: frontier-evalforge
+subjects:
+  - kind: ServiceAccount
+    name: evalforge-api-sa
+    namespace: frontier-evalforge
+roleRef:
+  kind: Role
+  name: evalforge-api-role
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: evalforge-api
+  namespace: frontier-evalforge
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: evalforge-api
+  template:
+    metadata:
+      labels:
+        app: evalforge-api
+    spec:
+      serviceAccountName: evalforge-api-sa
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          image: ghcr.io/frontier-evalforge/api:0.1.0
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: evalforge-secrets
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1000m"
+              memory: "2Gi"
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: evalforge-api
+  namespace: frontier-evalforge
+spec:
+  selector:
+    app: evalforge-api
+  ports:
+    - port: 80
+      targetPort: 8000
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: evalforge-api-hpa
+  namespace: frontier-evalforge
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: evalforge-api
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: evalforge-sandbox-egress-deny
+  namespace: frontier-evalforge
+spec:
+  podSelector:
+    matchLabels:
+      app: evalforge-worker
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: evalforge-api
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: evalforge-api-pdb
+  namespace: frontier-evalforge
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: evalforge-api

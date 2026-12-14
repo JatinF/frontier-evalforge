@@ -1,0 +1,72 @@
+name: Frontier EvalForge CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  python-quality-and-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Ruff lint
+        run: ruff check evalforge apps training tests scripts
+      - name: Mypy typecheck
+        run: mypy evalforge apps
+      - name: Pytest with coverage
+        run: pytest --cov=evalforge --cov=apps --cov-report=term-missing --cov-report=xml
+      - name: Run reproducible local demo smoke test
+        run: python scripts/run_demo.py --count 24
+
+  java-runner-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Run Maven JUnit tests
+        working-directory: java-runner
+        run: mvn test
+
+  frontend-build-and-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install & build dashboard
+        working-directory: apps/dashboard
+        run: |
+          npm ci || npm install
+          npm run build
+          npm test
+
+  infrastructure-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate architecture assets exist
+        run: |
+          test -f docs/architecture/frontier-evalforge.excalidraw
+          test -f docs/architecture/frontier-evalforge.svg
+      - name: Validate Helm chart
+        uses: azure/setup-helm@v4
+      - run: helm lint infrastructure/helm/frontier-evalforge
+      - name: Validate Terraform
+        uses: hashicorp/setup-terraform@v3
+      - working-directory: infrastructure/terraform
+        run: |
+          terraform init -backend=false
+          terraform validate

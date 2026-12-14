@@ -1,0 +1,99 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.api
+    profiles: ["core", "extended"]
+    ports:
+      - "8000:8000"
+    environment:
+      EVALFORGE_ENV: development
+      EVALFORGE_DATABASE_URL: postgresql+asyncpg://evalforge:evalforge@postgres:5432/evalforge
+      EVALFORGE_SYNC_DATABASE_URL: postgresql+psycopg://evalforge:evalforge@postgres:5432/evalforge
+      EVALFORGE_REDIS_URL: redis://redis:6379/0
+      EVALFORGE_MINIO_ENDPOINT: http://minio:9000
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  worker:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.api
+    profiles: ["core", "extended"]
+    command: ["python", "-m", "apps.worker.main"]
+    environment:
+      EVALFORGE_WORKER_CONCURRENCY: "4"
+      EVALFORGE_ENABLE_RAY: "false"
+    depends_on:
+      - api
+
+  dashboard:
+    build:
+      context: apps/dashboard
+      dockerfile: ../../infrastructure/docker/Dockerfile.dashboard
+    profiles: ["core", "extended"]
+    ports:
+      - "5173:80"
+    depends_on:
+      - api
+
+  postgres:
+    image: postgres:16.6-alpine
+    profiles: ["core", "extended"]
+    environment:
+      POSTGRES_USER: evalforge
+      POSTGRES_PASSWORD: evalforge
+      POSTGRES_DB: evalforge
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evalforge"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7.4-alpine
+    profiles: ["core", "extended"]
+    ports:
+      - "6379:6379"
+
+  minio:
+    image: minio/minio:RELEASE.2024-11-07T00-52-20Z
+    profiles: ["extended"]
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: evalforge
+      MINIO_ROOT_PASSWORD: evalforge-dev-minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    profiles: ["extended"]
+    volumes:
+      - ./infrastructure/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:11.3.1
+    profiles: ["extended"]
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.18.0
+    profiles: ["extended"]
+    command: mlflow server --host 0.0.0.0 --port 5000
+    ports:
+      - "5000:5000"

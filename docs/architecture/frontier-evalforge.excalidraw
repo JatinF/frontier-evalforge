@@ -1,0 +1,211 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "frontier-evalforge",
+  "elements": [
+    {
+      "id": "k8s-boundary",
+      "type": "rectangle",
+      "x": 20,
+      "y": 20,
+      "width": 1360,
+      "height": 860,
+      "strokeColor": "#334155",
+      "backgroundColor": "#0f172a",
+      "strokeStyle": "dashed",
+      "strokeWidth": 2,
+      "roughness": 0
+    },
+    {
+      "id": "title-text",
+      "type": "text",
+      "x": 40,
+      "y": 32,
+      "width": 800,
+      "height": 28,
+      "text": "FRONTIER EVALFORGE — ENTERPRISE ARCHITECTURE & TRUST BOUNDARIES (KUBERNETES DEPLOYMENT)",
+      "fontSize": 18,
+      "strokeColor": "#38bdf8"
+    },
+    {
+      "id": "presentation-box",
+      "type": "rectangle",
+      "x": 45,
+      "y": 75,
+      "width": 1310,
+      "height": 85,
+      "strokeColor": "#38bdf8",
+      "backgroundColor": "#1e293b",
+      "strokeWidth": 2
+    },
+    {
+      "id": "presentation-label",
+      "type": "text",
+      "x": 65,
+      "y": 95,
+      "width": 1270,
+      "height": 45,
+      "text": "PRESENTATION LAYER: React + TypeScript Dashboard (11 Views) | Typer CLI | REST / OpenAPI Clients",
+      "fontSize": 15,
+      "strokeColor": "#e2e8f0"
+    },
+    {
+      "id": "control-plane-box",
+      "type": "rectangle",
+      "x": 45,
+      "y": 185,
+      "width": 635,
+      "height": 140,
+      "strokeColor": "#818cf8",
+      "backgroundColor": "#1e293b",
+      "strokeWidth": 2
+    },
+    {
+      "id": "control-plane-label",
+      "type": "text",
+      "x": 65,
+      "y": 205,
+      "width": 595,
+      "height": 100,
+      "text": "TRUSTED CONTROL PLANE (FastAPI)\nJWT Auth & RBAC | Model Registry & Adapters (Det/HF/OpenAI/Anthropic)\nDataset Registry | Eval & Training Job Control | Audit Trail",
+      "fontSize": 14,
+      "strokeColor": "#e2e8f0"
+    },
+    {
+      "id": "ai-orch-box",
+      "type": "rectangle",
+      "x": 715,
+      "y": 185,
+      "width": 640,
+      "height": 140,
+      "strokeColor": "#a78bfa",
+      "backgroundColor": "#1e293b",
+      "strokeWidth": 2
+    },
+    {
+      "id": "ai-orch-label",
+      "type": "text",
+      "x": 735,
+      "y": 205,
+      "width": 600,
+      "height": 100,
+      "text": "AI ORCHESTRATION & DATA QUALITY PLANE\nLangGraph Stateful Workflows | Synthetic Task Generator (10 Domains)\nTaxonomy Engine (30 Subcategories) | Contamination Detector (Hash/LSH/TF-IDF)\nMCP Typed Tool Server (Least-Privilege RBAC)",
+      "fontSize": 14,
+      "strokeColor": "#e2e8f0"
+    },
+    {
+      "id": "untrusted-boundary",
+      "type": "rectangle",
+      "x": 45,
+      "y": 350,
+      "width": 635,
+      "height": 170,
+      "strokeColor": "#ef4444",
+      "backgroundColor": "#2a161b",
+      "strokeStyle": "dashed",
+      "strokeWidth": 2
+    },
+    {
+      "id": "untrusted-label",
+      "type": "text",
+      "x": 65,
+      "y": 370,
+      "width": 595,
+      "height": 130,
+      "text": "UNTRUSTED EXECUTION BOUNDARY (Isolated Sandbox / Optional gVisor)\nDistributed Workers (Ray / Bounded Local Pool + Retry & Backpressure)\nVerifiable Gymnasium RL Environments:\nPython Sandbox | Java Runner | Read-Only SQLite | SymPy Math | Tool-Use | Agentic",
+      "fontSize": 14,
+      "strokeColor": "#fecaca"
+    },
+    {
+      "id": "trusted-eval-box",
+      "type": "rectangle",
+      "x": 715,
+      "y": 350,
+      "width": 640,
+      "height": 170,
+      "strokeColor": "#22c55e",
+      "backgroundColor": "#132a1e",
+      "strokeWidth": 2
+    },
+    {
+      "id": "trusted-eval-label",
+      "type": "text",
+      "x": 735,
+      "y": 370,
+      "width": 600,
+      "height": 130,
+      "text": "TRUSTED EVALUATION, REWARD & IMPROVEMENT PLANE\nAutomated Graders | Verifiable Reward Engine (Correctness-Dominated RLVR)\nTraining Signal Pipeline (SFT / DPO / GRPO JSONL & Parquet)\nPEFT/LoRA Post-Training (SFT, DPO, GRPO) | Capability Gap Analyzer\nFeedback Loop -> Targeted Synthetic Task Generation",
+      "fontSize": 14,
+      "strokeColor": "#bbf7d0"
+    },
+    {
+      "id": "data-plane-box",
+      "type": "rectangle",
+      "x": 45,
+      "y": 545,
+      "width": 635,
+      "height": 135,
+      "strokeColor": "#f59e0b",
+      "backgroundColor": "#1e293b",
+      "strokeWidth": 2
+    },
+    {
+      "id": "data-plane-label",
+      "type": "text",
+      "x": 65,
+      "y": 565,
+      "width": 595,
+      "height": 95,
+      "text": "DATA & ARTIFACT PLANE\nPostgreSQL / SQLite (Durable Job State & Metadata) | Redis Cache\nContent-Addressed Object Store / MinIO (SHA-256 Manifests, Parquet, JSONL, Checkpoints)",
+      "fontSize": 14,
+      "strokeColor": "#fde68a"
+    },
+    {
+      "id": "gov-obs-box",
+      "type": "rectangle",
+      "x": 715,
+      "y": 545,
+      "width": 640,
+      "height": 135,
+      "strokeColor": "#06b6d4",
+      "backgroundColor": "#1e293b",
+      "strokeWidth": 2
+    },
+    {
+      "id": "gov-obs-label",
+      "type": "text",
+      "x": 735,
+      "y": 565,
+      "width": 600,
+      "height": 95,
+      "text": "GOVERNANCE, RESPONSIBLE AI & OBSERVABILITY PLANE\nOpenTelemetry Tracing | Prometheus Metrics | Grafana | MLflow\nResponsible AI Controls (PII Redaction, Prompt Injection Probes, Release Gates)",
+      "fontSize": 14,
+      "strokeColor": "#cffafe"
+    },
+    {
+      "id": "feedback-bar",
+      "type": "rectangle",
+      "x": 45,
+      "y": 710,
+      "width": 1310,
+      "height": 65,
+      "strokeColor": "#38bdf8",
+      "backgroundColor": "#172554",
+      "strokeWidth": 2
+    },
+    {
+      "id": "feedback-label",
+      "type": "text",
+      "x": 65,
+      "y": 730,
+      "width": 1270,
+      "height": 30,
+      "text": "CLOSED-LOOP MODEL IMPROVEMENT: Baseline Eval -> Capability Gaps -> Targeted Synthetic Tasks -> Contamination Gate -> RLVR Rewards -> SFT/DPO/GRPO -> Held-Out Regression Check",
+      "fontSize": 14,
+      "strokeColor": "#bae6fd"
+    }
+  ],
+  "appState": {
+    "viewBackgroundColor": "#0b1020"
+  }
+}

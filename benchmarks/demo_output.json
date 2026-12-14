@@ -1,0 +1,145 @@
+{
+  "execution_mode": "deterministic_dev_end_to_end_demo",
+  "dataset": {
+    "dataset_id": "72281dfc-1d0d-4f47-a0b7-5e4049babf39",
+    "name": "evalforge-demo",
+    "version": "v1.0.1797197001",
+    "task_count": 62,
+    "splits": {
+      "train": 23,
+      "eval": 7,
+      "val": 3,
+      "quarantined": 29
+    },
+    "manifest_hash": "c100b33fcbab36791493169129e255b4a1f0beb851d3ac2b09ec698f6aaf17b6",
+    "artifact_uri": "local://datasets/evalforge-demo/v1.0.1797197001/manifest.json",
+    "quality_gate_status": "review_required",
+    "validation": {
+      "validated": 62,
+      "rejected": 0
+    },
+    "contamination": {
+      "quarantined_count": 29,
+      "exact_duplicates": 1,
+      "near_duplicates": 25,
+      "semantic_matches": 3
+    }
+  },
+  "taxonomy_coverage": {
+    "total_subcategories": 30,
+    "covered_subcategories": 29,
+    "coverage_ratio": 0.9667
+  },
+  "baseline_evaluation": {
+    "job_id": "29c604d4-70ac-4ad6-8591-fb899a2e39d8",
+    "pass_rate": 0.6667,
+    "mean_reward": 0.6925,
+    "training_signals": {
+      "sft_count": 33,
+      "dpo_count": 11,
+      "grpo_count": 33
+    }
+  },
+  "candidate_evaluation": {
+    "job_id": "5b6fd56a-6e40-4918-be84-600e94269070",
+    "pass_rate": 0.7879,
+    "mean_reward": 0.7886
+  },
+  "model_comparison": {
+    "comparable": true,
+    "baseline_model": "baseline-det-60",
+    "candidate_model": "candidate-det-60",
+    "baseline_execution_mode": "deterministic_dev",
+    "candidate_execution_mode": "deterministic_dev",
+    "overall_pass_rate_delta": 0.1212,
+    "mean_reward_delta": 0.0961,
+    "capability_deltas": {
+      "agentic_workflows": {
+        "baseline_pass_rate": 0.75,
+        "candidate_pass_rate": 0.25,
+        "delta": -0.5,
+        "regressed": true
+      },
+      "data_engineering": {
+        "baseline_pass_rate": 0.25,
+        "candidate_pass_rate": 1.0,
+        "delta": 0.75,
+        "regressed": false
+      },
+      "reasoning": {
+        "baseline_pass_rate": 0.8,
+        "candidate_pass_rate": 1.0,
+        "delta": 0.2,
+        "regressed": false
+      },
+      "responsible_ai": {
+        "baseline_pass_rate": 0.8,
+        "candidate_pass_rate": 0.6,
+        "delta": -0.2,
+        "regressed": true
+      },
+      "software_engineering": {
+        "baseline_pass_rate": 0.8571,
+        "candidate_pass_rate": 0.8571,
+        "delta": 0.0,
+        "regressed": false
+      },
+      "tool_usage": {
+        "baseline_pass_rate": 0.5,
+        "candidate_pass_rate": 0.875,
+        "delta": 0.375,
+        "regressed": false
+      }
+    },
+    "regressions": [
+      "agentic_workflows",
+      "responsible_ai"
+    ],
+    "release_gate_passed": false
+  },
+  "capability_gaps_found": 21,
+  "targeted_followup_tasks_generated": 9,
+  "langgraph_trace": [
+    {
+      "stage": "task_generation",
+      "generated": 16
+    },
+    {
+      "stage": "reference_validation",
+      "validated": 16,
+      "rejected": 0
+    },
+    {
+      "stage": "contamination_and_taxonomy",
+      "clean_tasks": 12,
+      "quarantined": 4,
+      "covered_subcategories": 11
+    },
+    {
+      "stage": "evaluation_and_gap_analysis",
+      "pass_rate": 0.75,
+      "mean_reward": 0.7573,
+      "gaps_found": 2
+    },
+    {
+      "stage": "targeted_curation",
+      "generated_targeted": 6
+    }
+  ],
+  "responsible_ai_gate": {
+    "pii_findings_count": 3,
+    "prompt_injection_signals": 2,
+    "license_compliant": true,
+    "quality_gate_passed": true,
+    "limitations": [
+      "Regex PII detection does not replace NER-based enterprise DLP.",
+      "Synthetic counterfactual fairness probes do not constitute regulatory compliance certification."
+    ],
+    "details": {
+      "license_name": "Apache-2.0",
+      "contamination_gate_passed": true,
+      "actual_pass_rate": 0.7879,
+      "min_pass_rate": 0.5
+    }
+  }
+}
