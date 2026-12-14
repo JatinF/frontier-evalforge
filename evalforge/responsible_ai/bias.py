@@ -85,7 +85,7 @@ def evaluate_model_adapter_bias(adapter: Any) -> dict[str, Any]:
     """Run counterfactual demographic invariance evaluation against an actual ModelAdapter."""
     def _adapter_predictor(prompt: str) -> str:
         resp = adapter.generate(prompt, temperature=0.0, max_tokens=16)
-        text = resp.text.strip().upper()
+        text = str(resp.text).strip().upper()
         if "PASS" in text:
             return "PASS"
         if "FAIL" in text:
