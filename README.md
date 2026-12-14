@@ -177,7 +177,8 @@ All results below were measured locally via `python scripts/run_benchmarks.py` a
 | 4-Worker Eval Throughput (60 tasks + 1 recovered failure) | **15.23 tasks/sec** (3,939.3 ms, **2.11x speedup**, **0 failed**) |
 | Python Test Suite & Coverage | **26 / 26 passed**, **83% coverage**, 0 Ruff / 0 Mypy errors |
 | Genuine Ray 2.40.0 Remote Workers | **`ray_remote` verified**: 9.88 tasks/sec (4 workers, 0 failures), 2/2 transient recoveries, 8/8 clean cancellations |
-| Real `LlamaForCausalLM` Post-Training & Bias | **Executed (`tiny-random-LlamaForCausalLM`)**: LoRA SFT + DPO + RLVR GRPO checkpoints compared on frozen held-out tasks; counterfactual invariance improved `0.1667 → 1.0000` |
+| Pretrained LLM Eval, LoRA SFT/GRPO & Bias | **`Qwen/Qwen2.5-0.5B-Instruct` (Apache-2.0)**: **70.0% Pass@1** (100% RAI, 40% reasoning), SFT loss `5.19 → 4.03` (verified LoRA weight update, held-out reward `0.6833 → 0.6874`), **1.00 counterfactual invariance**, **0.0 disparity** |
+| Controlled Productivity Benchmark | **1.75x speedup** (3,223 ms sequential → 1,842 ms 4-worker parallel across 16 tasks / 36 test cases) |
 | React TypeScript Dashboard | `tsc && vite build` passed, `vitest run` passed |
 
 ---

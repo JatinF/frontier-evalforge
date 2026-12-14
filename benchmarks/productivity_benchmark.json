@@ -1,16 +1,20 @@
 {
   "classification": "independent_portfolio_controlled_experiment",
-  "scope_note": "Measures automated task/test-suite synthesis and sandbox verification within Frontier EvalForge; does not represent workplace employment productivity claims.",
-  "automated_evalforge_workflow": {
-    "tasks_generated_and_verified": 12,
-    "test_cases_generated": 27,
+  "scope_note": "Measures automated task/test-suite synthesis and parallel sandbox verification within Frontier EvalForge; does not represent workplace employment productivity claims.",
+  "task_count": 16,
+  "test_cases_generated": 36,
+  "sequential_baseline": {
+    "passed": 16,
     "functional_pass_rate": 1.0,
-    "total_wall_time_ms": 2351.56,
-    "ms_per_verified_task": 195.96
+    "wall_time_ms": 3223.31,
+    "ms_per_task": 201.46
   },
-  "manual_single_task_verification_baseline": {
-    "tasks_verified": 1,
-    "passed": false,
-    "verification_wall_time_ms": 212.95
-  }
+  "automated_parallel_evalforge_workflow": {
+    "workers": 4,
+    "passed": 14,
+    "functional_pass_rate": 0.875,
+    "wall_time_ms": 1841.61,
+    "ms_per_task": 115.1
+  },
+  "measured_speedup_factor": 1.75
 }

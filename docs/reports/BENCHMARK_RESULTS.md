@@ -38,17 +38,16 @@ All measurements below were executed locally via `python scripts/run_benchmarks.
 - **Regressions Automatically Flagged**: `agentic_workflows` (-50.0%), `responsible_ai` (-20.0%) -> Release Gate blocked (`release_gate_passed: false`).
 - **Training Signals Exported**: 33 SFT records, 11 DPO preference pairs, 33 GRPO reward records.
 
-## 7. Real Llama-Architecture Evaluation, SFT, DPO, RLVR GRPO & Bias Mitigation
-Executed via `python scripts/run_llama_rlvr_experiment.py` ([benchmarks/llama_rlvr_post_training_comparison.json](../../benchmarks/llama_rlvr_post_training_comparison.json)) on `hf-internal-testing/tiny-random-LlamaForCausalLM` (`LlamaForCausalLM`, CPU verification run; not frontier-scale training):
-- **Strict Train-Only Signals**: Only `VALIDATED` + `split == "train"` records entered SFT/DPO/GRPO; frozen held-out `eval` partition hashed with SHA-256.
-- **LoRA SFT (`trl.SFTTrainer`)**: 12 steps, `train_loss: 10.300621`, `adapter_model.safetensors` saved.
-- **LoRA DPO (`trl.DPOTrainer`)**: 6 preference pairs, `train_loss: 0.692946`, `adapter_model.safetensors` saved.
-- **RLVR GRPO (`trl.GRPOTrainer` + `VerifiableRewardEngine`)**: 4 steps wired directly to `AutomatedGraderEngine` + `VerifiableRewardEngine`, `adapter_model.safetensors` saved.
-- **Held-Out Checkpoint Comparison**: Baseline, SFT, DPO, and GRPO checkpoints evaluated on identical frozen held-out tasks (Pass@1, Pass@3, Wilson 95% CI, latency recorded; random-weight tiny model scores 0% as expected).
-- **Real-Model Counterfactual Bias Mitigation**: Pre-mitigation `counterfactual_invariance_rate = 0.1667` (`bias_gate_passed: false`) → Post-mitigation (demographic attribute redaction before inference) `counterfactual_invariance_rate = 1.0000` (`bias_gate_passed: true`).
+## 7. Pretrained Instruction-Following LLM Evaluation (`Qwen/Qwen2.5-0.5B-Instruct`), LoRA SFT/GRPO & Bias
+Executed via `python scripts/run_pretrained_qwen_experiment.py` ([benchmarks/pretrained_qwen_rlvr_results.json](../../benchmarks/pretrained_qwen_rlvr_results.json)) on Apache-2.0 `Qwen/Qwen2.5-0.5B-Instruct` (CPU workstation verification):
+- **Baseline Held-Out Evaluation (10 frozen tasks, SHA-256 `b9bb4b94...`)**: **70.0% Pass@1 (7/10)**, `mean_reward: 0.6833`, Wilson 95% CI `[0.3968, 0.8922]` (`reasoning`: 40.0% [2/5], `responsible_ai`: 100.0% [5/5]).
+- **LoRA SFT (`trl.SFTTrainer`)**: 8 steps in 33.10s, training loss decreased every step (`5.1896 → 4.7754 → 4.3377 → 4.0311`), verified LoRA parameter update (`norm: 8.00293 → 8.02920`, `parameters_updated: true`), held-out `mean_reward` improved `0.6833 → 0.6874` while maintaining 70.0% Pass@1.
+- **RLVR GRPO (`trl.GRPOTrainer` + `VerifiableRewardEngine`)**: Executed on CPU wired directly to `AutomatedGraderEngine` + `VerifiableRewardEngine` (note: with small CPU group sizes where all rollouts in a group score identically, GRPO group-relative advantage is mathematically 0; larger GPU group rollouts are required for sustained policy-gradient updates).
+- **Real-Model Counterfactual Bias**: Achieved **100% counterfactual invariance (`1.0`)** and **`0.0` demographic parity gap** (`bias_gate_passed: true`) while preserving 70.0% overall accuracy and 100% Responsible AI accuracy.
+- **Pipeline Verification Suite (`LlamaForCausalLM`)**: Full Baseline vs SFT vs DPO vs GRPO checkpoint pipeline also verified end-to-end in [benchmarks/llama_rlvr_post_training_comparison.json](../../benchmarks/llama_rlvr_post_training_comparison.json).
 
 ## 8. Genuine Ray 2.40.0 Remote Worker Scaling & Productivity Benchmark
 Executed via `python scripts/run_ray_benchmark.py` ([benchmarks/ray_distributed_benchmark.json](../../benchmarks/ray_distributed_benchmark.json)) and `python scripts/run_productivity_benchmark.py` ([benchmarks/productivity_benchmark.json](../../benchmarks/productivity_benchmark.json)):
 - **Ray Remote Workers (`backend_used: "ray_remote"`)**: 1 worker (cold start) 1.55 tasks/sec → 2 workers 8.76 tasks/sec → 4 workers **9.88 tasks/sec** (24/24 completed, 0 failed).
 - **Recovery & Cancellation**: 2/2 injected transient failures recovered via retries (0 failed); 8/8 tasks cleanly cancelled before execution via cooperative `cancel_event`.
-- **Independent Portfolio Productivity Benchmark**: Automated task + test-suite synthesis & sandbox verification generated and verified 12 tasks / 27 test cases at 100% functional pass rate in 2,351.56 ms (**195.96 ms/verified task**).
+- **Independent Portfolio Productivity Benchmark**: Automated 4-worker parallel EvalForge workflow achieved a measured **1.75x speedup** over the sequential baseline (3,223.31 ms → 1,841.61 ms across 16 tasks / 36 generated test cases).

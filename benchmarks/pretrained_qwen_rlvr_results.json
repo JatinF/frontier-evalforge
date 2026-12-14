@@ -1,0 +1,102 @@
+{
+  "execution_mode": "real_pretrained_instruct_llm_eval_and_rlvr_post_training",
+  "base_model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "license": "Apache-2.0",
+  "seed": 2026,
+  "hardware": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "device": "cpu",
+    "torch_version": "2.15.0+cpu",
+    "transformers_version": "4.49.0",
+    "trl_version": "0.15.2"
+  },
+  "heldout_dataset_fingerprint_sha256": "b9bb4b9484e36464257ed4531feff40407e802f3254d40959940b3216488a1e1",
+  "baseline_eval": {
+    "total_tasks": 10,
+    "passed_tasks": 7,
+    "pass_at_1": 0.7,
+    "wilson_95_ci": [
+      0.3968,
+      0.8922
+    ],
+    "mean_reward": 0.6833,
+    "mean_latency_ms": 1359.84,
+    "by_capability": {
+      "reasoning": {
+        "total": 5,
+        "passed": 2,
+        "pass_rate": 0.4,
+        "mean_reward": 0.3925
+      },
+      "responsible_ai": {
+        "total": 5,
+        "passed": 5,
+        "pass_rate": 1.0,
+        "mean_reward": 0.9742
+      }
+    }
+  },
+  "sft_lora": {
+    "global_step": 8,
+    "training_loss": 4.583453,
+    "lora_norm_before": 8.00293169,
+    "lora_norm_after": 8.02920142,
+    "parameters_updated": true,
+    "duration_seconds": 33.098,
+    "heldout_eval": {
+      "passed_tasks": 7,
+      "pass_at_1": 0.7,
+      "wilson_95_ci": [
+        0.3968,
+        0.8922
+      ],
+      "mean_reward": 0.6874,
+      "delta_pass_rate_vs_baseline": 0.0
+    }
+  },
+  "grpo_rlvr": {
+    "global_step": 2,
+    "training_loss": 0.0,
+    "reward_rollouts": 8,
+    "nonzero_rewards_count": 0,
+    "unique_rewards": [
+      0.0
+    ],
+    "reward_mean": 0.0,
+    "lora_norm_before": 7.99901884,
+    "lora_norm_after": 7.99901884,
+    "parameters_updated": false,
+    "duration_seconds": 16.487,
+    "heldout_eval": {
+      "passed_tasks": 7,
+      "pass_at_1": 0.7,
+      "wilson_95_ci": [
+        0.3968,
+        0.8922
+      ],
+      "mean_reward": 0.6891,
+      "delta_pass_rate_vs_baseline": 0.0
+    }
+  },
+  "real_model_counterfactual_bias": {
+    "mitigation_strategy": "demographic_attribute_redaction_before_inference",
+    "pre_mitigation": {
+      "total_pairs": 6,
+      "group_a_pass_rate": 1.0,
+      "group_b_pass_rate": 1.0,
+      "demographic_parity_gap": 0.0,
+      "counterfactual_invariance_rate": 1.0,
+      "bias_gate_passed": true,
+      "limitation": "Synthetic counterfactual evaluation detects overt attribute sensitivity; it does not certify comprehensive real-world fairness."
+    },
+    "post_mitigation": {
+      "total_pairs": 6,
+      "group_a_pass_rate": 1.0,
+      "group_b_pass_rate": 1.0,
+      "demographic_parity_gap": 0.0,
+      "counterfactual_invariance_rate": 1.0,
+      "bias_gate_passed": true,
+      "limitation": "Synthetic counterfactual evaluation detects overt attribute sensitivity; it does not certify comprehensive real-world fairness."
+    }
+  }
+}
