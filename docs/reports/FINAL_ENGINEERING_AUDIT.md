@@ -13,6 +13,6 @@ Repository: `frontier-evalforge`
 - [x] **No hardcoded dashboard metrics**: `apps/dashboard/src/App.tsx` renders exclusively from live FastAPI responses.
 - [x] **No silent mock substitution**: Deterministic dev runs are explicitly tagged `execution_mode: "deterministic_dev"` across DB records, API responses, and reports.
 - [x] **No untrusted host execution**: Candidate Python code executes in stripped `-I` subprocesses with AST blocking and timeouts; SQL runs in ephemeral read-only SQLite fixtures.
-- [x] **No unsupported deployment or training claims**: Live cloud deployment, JDK execution, and GPU post-training are explicitly marked as not executed on the CPU-only local host.
+- [x] **No unsupported deployment or training claims**: Live cloud deployment and JDK/Docker CLI execution are explicitly marked as not executed on the local host; small-model CPU LoRA SFT + DPO post-training was actually executed via PyTorch/PEFT/TRL and recorded in `benchmarks/post_training_results.json`.
 - [x] **Single comprehensive architecture diagram**: `docs/architecture/frontier-evalforge.excalidraw` and matching `docs/architecture/frontier-evalforge.svg` embedded in `README.md`.
 - [x] **Quality gates passed**: `ruff check` (0 errors), `mypy` (0 errors), `pytest` (16/16 passed, **88% coverage**), dashboard `tsc && vite build` + `vitest run` (passed).

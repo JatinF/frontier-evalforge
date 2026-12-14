@@ -37,3 +37,8 @@ All measurements below were executed locally via `python scripts/run_benchmarks.
 - **Overall Delta**: +12.12% pass rate, +0.0961 mean reward
 - **Regressions Automatically Flagged**: `agentic_workflows` (-50.0%), `responsible_ai` (-20.0%) -> Release Gate blocked (`release_gate_passed: false`).
 - **Training Signals Exported**: 33 SFT records, 11 DPO preference pairs, 33 GRPO reward records.
+
+## 7. Real Small-Model Post-Training Verification (CPU LoRA SFT + DPO)
+Executed via `python scripts/run_post_training.py` (`benchmarks/post_training_results.json`) using PyTorch + Hugging Face Transformers + PEFT LoRA (`r=4`) + TRL on `sshleifer/tiny-gpt2` (CPU workstation verification; not frontier-scale training):
+- **LoRA SFT (`trl.SFTTrainer`)**: 26 train examples, 39 gradient steps in **4.438s**, `training_loss: 10.824055`, held-out NLL `10.827966 → 10.827962` (`delta: -4e-06`), saved `adapter_model.safetensors`.
+- **LoRA DPO (`trl.DPOTrainer`)**: 10 exported chosen/rejected preference pairs, 10 gradient steps in **2.071s**, `training_loss: 0.693144`, saved `adapter_model.safetensors`.

@@ -21,7 +21,7 @@ Generated from verified repository state on 2026-12-13.
 | LangGraph Stateful Orchestration & MCP Server | IMPLEMENTED AND VERIFIED | `evalforge/agents/workflow.py`, `evalforge/mcp/server.py` |
 | Distributed Multi-Worker Execution & Failure Recovery | IMPLEMENTED AND VERIFIED | `evalforge/distributed/executor.py`, 2.11x 4-worker speedup & retry recovery verified |
 | Training Signal Pipeline (SFT, DPO, GRPO JSONL/Parquet) | IMPLEMENTED AND VERIFIED | `evalforge/training_signals/pipeline.py` |
-| Post-Training Entrypoints (SFT, DPO, GRPO LoRA) | IMPLEMENTED AND VERIFIED (Dry-Run) / BLOCKED BY ENVIRONMENT (Live GPU) | `training/sft`, `training/dpo`, `training/grpo` — host is CPU-only |
+| Post-Training Entrypoints (SFT, DPO, GRPO LoRA) | IMPLEMENTED AND VERIFIED (CPU Small-Model LoRA SFT + DPO Executed; GRPO Dry-Run) | `training/sft`, `training/dpo`, `training/grpo`, `scripts/run_post_training.py`, `benchmarks/post_training_results.json` |
 | React + TypeScript Dashboard (11 Live Views) | IMPLEMENTED AND VERIFIED | `apps/dashboard/`, `tsc && vite build` + `vitest run` passing |
 | Responsible AI & Observability (OTel, Prometheus) | IMPLEMENTED AND VERIFIED | `evalforge/responsible_ai/`, `evalforge/observability/` |
 | Docker Compose, Kubernetes, Helm, Terraform, CI/CD | IMPLEMENTED BUT NOT EXECUTED | `docker-compose.yml`, `infrastructure/`, `.github/workflows/ci.yml` — host lacks Docker/Helm/Terraform binaries |

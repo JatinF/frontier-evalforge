@@ -92,6 +92,7 @@ All results below were measured locally via `python scripts/run_benchmarks.py` a
 | 1-Worker Eval Throughput (60 tasks) | **7.21 tasks/sec** (8,326.4 ms) |
 | 4-Worker Eval Throughput (60 tasks + 1 recovered failure) | **15.23 tasks/sec** (3,939.3 ms, **2.11x speedup**, **0 failed**) |
 | Python Test Suite & Coverage | **16 / 16 passed**, **88% coverage**, 0 Ruff / 0 Mypy errors |
+| Small-Model Post-Training (CPU LoRA SFT + DPO) | **Executed (`sshleifer/tiny-gpt2`)**: SFT 39 steps (4.44s) + DPO 10 steps (2.07s), `adapter_model.safetensors` saved |
 | React TypeScript Dashboard | `tsc && vite build` passed, `vitest run` passed |
 
 ---
@@ -130,7 +131,7 @@ cd java-runner && mvn test
 
 ## Known Limitations
 
-- **Local CPU-Only Verification**: Live GPU post-training (SFT/DPO/GRPO) and external paid LLM API runs were not executed on the local CPU-only workstation; training scripts were verified in `--dry-run` mode and deterministic adapters are explicitly tagged `execution_mode: "deterministic_dev"`.
+- **Local CPU-Only Verification**: Real PyTorch + PEFT LoRA SFT and DPO post-training was executed on CPU using `sshleifer/tiny-gpt2` ([benchmarks/post_training_results.json](benchmarks/post_training_results.json)) to verify the training pipeline end-to-end; frontier-scale GPU training and external paid LLM API runs were not executed locally, and deterministic adapter runs are explicitly tagged `execution_mode: "deterministic_dev"`.
 - **Environment Binaries**: Docker Engine, JDK/Maven, Helm, and Terraform were not installed on the local verification host; their manifests and tests are implemented and wired into `.github/workflows/ci.yml`.
 - **Contamination Scope**: Contamination detection scans registered datasets and reference benchmarks; it cannot verify absence of overlap in closed third-party pretraining corpora.
 

@@ -1,0 +1,57 @@
+{
+  "execution_mode": "real_cpu_small_model_lora_post_training",
+  "hardware": "cpu_only_local_workstation",
+  "base_model": "sshleifer/tiny-gpt2",
+  "lora_config": {
+    "r": 4,
+    "lora_alpha": 8,
+    "lora_dropout": 0.05,
+    "target_modules": [
+      "c_attn"
+    ]
+  },
+  "sft": {
+    "executed": true,
+    "train_examples": 26,
+    "held_out_examples": 4,
+    "global_step": 39,
+    "training_loss": 10.824055,
+    "pre_sft_held_out_loss": 10.827966,
+    "post_sft_held_out_loss": 10.827962,
+    "held_out_loss_delta": -4e-06,
+    "duration_seconds": 4.438,
+    "checkpoint_files": [
+      "README.md",
+      "adapter_config.json",
+      "adapter_model.safetensors",
+      "merges.txt",
+      "special_tokens_map.json",
+      "tokenizer.json",
+      "tokenizer_config.json",
+      "training_args.bin",
+      "vocab.json"
+    ]
+  },
+  "dpo": {
+    "executed": true,
+    "pair_count": 10,
+    "global_step": 10,
+    "training_loss": 0.693144,
+    "duration_seconds": 2.071,
+    "checkpoint_files": [
+      "README.md",
+      "adapter_config.json",
+      "adapter_model.safetensors",
+      "merges.txt",
+      "special_tokens_map.json",
+      "tokenizer.json",
+      "tokenizer_config.json",
+      "training_args.bin",
+      "vocab.json"
+    ]
+  },
+  "notes": [
+    "Executed real PyTorch + Transformers + PEFT LoRA + TRL SFTTrainer and DPOTrainer weight updates on CPU.",
+    "Uses sshleifer/tiny-gpt2 for reproducible workstation verification; not frontier-scale model training."
+  ]
+}
