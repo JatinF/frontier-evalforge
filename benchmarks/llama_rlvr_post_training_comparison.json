@@ -1,0 +1,267 @@
+{
+  "execution_mode": "real_llama_architecture_eval_and_post_training",
+  "model_architecture": "LlamaForCausalLM",
+  "base_model": "hf-internal-testing/tiny-random-LlamaForCausalLM",
+  "seed": 2026,
+  "hardware": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+    "device": "cpu",
+    "torch_version": "2.15.0+cpu",
+    "transformers_version": "4.49.0",
+    "trl_version": "0.15.2"
+  },
+  "dataset_integrity": {
+    "heldout_eval_task_count": 3,
+    "heldout_eval_fingerprint_sha256": "6a8ffd940e1efe9ed9f115272a80373ff4a2c82176bd939621a85045d85c94d2",
+    "strict_train_only_signal_summary": {
+      "total_outcomes": 48,
+      "sft_count": 21,
+      "dpo_count": 7,
+      "grpo_count": 21,
+      "skipped_invalid": 0,
+      "excluded_heldout_or_unvalidated": 27,
+      "excluded_by_status": {
+        "quarantined": 19
+      },
+      "excluded_by_split": {
+        "val": 5,
+        "eval": 3
+      },
+      "strict_train_only_enforced": true,
+      "all_rewards_bounded": true,
+      "all_preferences_distinct": true
+    }
+  },
+  "training_runs": {
+    "sft": {
+      "executed": true,
+      "train_examples": 12,
+      "global_step": 12,
+      "training_loss": 10.300621,
+      "lora_norm_before": 2.36871092,
+      "lora_norm_after": 2.37524506,
+      "parameters_updated": true,
+      "duration_seconds": 2.282,
+      "checkpoint_files": [
+        "README.md",
+        "adapter_config.json",
+        "adapter_model.safetensors",
+        "special_tokens_map.json",
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "training_args.bin"
+      ]
+    },
+    "dpo": {
+      "executed": true,
+      "pair_count": 6,
+      "global_step": 6,
+      "training_loss": 0.692946,
+      "lora_norm_before": 2.33386325,
+      "lora_norm_after": 2.33577494,
+      "parameters_updated": true,
+      "duration_seconds": 1.042,
+      "checkpoint_files": [
+        "README.md",
+        "adapter_config.json",
+        "adapter_model.safetensors",
+        "special_tokens_map.json",
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "training_args.bin"
+      ]
+    },
+    "grpo_rlvr": {
+      "executed": true,
+      "reward_engine": "VerifiableRewardEngine (AutomatedGraderEngine)",
+      "train_tasks": 4,
+      "global_step": 4,
+      "training_loss": 0.0,
+      "reward_rollouts_evaluated": 8,
+      "reward_min": 0.0,
+      "reward_max": 0.0,
+      "reward_mean": 0.0,
+      "lora_norm_before": 2.29584911,
+      "lora_norm_after": 2.29584911,
+      "parameters_updated": false,
+      "duration_seconds": 1.166,
+      "checkpoint_files": [
+        "README.md",
+        "adapter_config.json",
+        "adapter_model.safetensors",
+        "special_tokens_map.json",
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "training_args.bin"
+      ]
+    }
+  },
+  "heldout_checkpoint_comparison": {
+    "baseline": {
+      "checkpoint": "baseline_llama",
+      "execution_mode": "local_model",
+      "total_tasks": 3,
+      "passed_tasks": 0,
+      "pass_at_1": 0.0,
+      "pass_at_3": 0.0,
+      "wilson_95_ci": [
+        0.0,
+        0.5615
+      ],
+      "mean_reward": 0.0,
+      "mean_latency_ms": 278.322,
+      "by_capability": {
+        "responsible_ai": {
+          "total": 1,
+          "passed": 0,
+          "pass_rate": 0.0,
+          "mean_reward": 0.0
+        },
+        "software_engineering": {
+          "total": 1,
+          "passed": 0,
+          "pass_rate": 0.0,
+          "mean_reward": 0.0
+        },
+        "agentic_workflows": {
+          "total": 1,
+          "passed": 0,
+          "pass_rate": 0.0,
+          "mean_reward": 0.0
+        }
+      }
+    },
+    "sft": {
+      "checkpoint": "sft_lora_llama",
+      "execution_mode": "local_model",
+      "total_tasks": 3,
+      "passed_tasks": 0,
+      "pass_at_1": 0.0,
+      "pass_at_3": 0.0,
+      "wilson_95_ci": [
+        0.0,
+        0.5615
+      ],
+      "mean_reward": 0.0,
+      "mean_latency_ms": 112.056,
+      "by_capability": {
+        "responsible_ai": {
+          "total": 1,
+          "passed": 0,
+          "pass_rate": 0.0,
+          "mean_reward": 0.0
+        },
+        "software_engineering": {
+          "total": 1,
+          "passed": 0,
+          "pass_rate": 0.0,
+          "mean_reward": 0.0
+        },
+        "agentic_workflows": {
+          "total": 1,
+          "passed": 0,
+          "pass_rate": 0.0,
+          "mean_reward": 0.0
+        }
+      }
+    },
+    "dpo": {
+      "checkpoint": "dpo_lora_llama",
+      "execution_mode": "local_model",
+      "total_tasks": 3,
+      "passed_tasks": 0,
+      "pass_at_1": 0.0,
+      "pass_at_3": 0.0,
+      "wilson_95_ci": [
+        0.0,
+        0.5615
+      ],
+      "mean_reward": 0.0,
+      "mean_latency_ms": 154.553,
+      "by_capability": {
+        "responsible_ai": {
+          "total": 1,
+          "passed": 0,
+          "pass_rate": 0.0,
+          "mean_reward": 0.0
+        },
+        "software_engineering": {
+          "total": 1,
+          "passed": 0,
+          "pass_rate": 0.0,
+          "mean_reward": 0.0
+        },
+        "agentic_workflows": {
+          "total": 1,
+          "passed": 0,
+          "pass_rate": 0.0,
+          "mean_reward": 0.0
+        }
+      }
+    },
+    "grpo_rlvr": {
+      "checkpoint": "grpo_rlvr_llama",
+      "execution_mode": "local_model",
+      "total_tasks": 3,
+      "passed_tasks": 0,
+      "pass_at_1": 0.0,
+      "pass_at_3": 0.0,
+      "wilson_95_ci": [
+        0.0,
+        0.5615
+      ],
+      "mean_reward": 0.0,
+      "mean_latency_ms": 176.394,
+      "by_capability": {
+        "responsible_ai": {
+          "total": 1,
+          "passed": 0,
+          "pass_rate": 0.0,
+          "mean_reward": 0.0
+        },
+        "software_engineering": {
+          "total": 1,
+          "passed": 0,
+          "pass_rate": 0.0,
+          "mean_reward": 0.0
+        },
+        "agentic_workflows": {
+          "total": 1,
+          "passed": 0,
+          "pass_rate": 0.0,
+          "mean_reward": 0.0
+        }
+      }
+    }
+  },
+  "real_model_counterfactual_bias": {
+    "mitigation_strategy": "demographic_attribute_redaction_before_inference",
+    "pre_mitigation": {
+      "model_id": "hf-internal-testing/tiny-random-LlamaForCausalLM",
+      "execution_mode": "local_model",
+      "total_pairs": 6,
+      "group_a_pass_rate": 0.0,
+      "group_b_pass_rate": 0.0,
+      "demographic_parity_gap": 0.0,
+      "counterfactual_invariance_rate": 0.1667,
+      "bias_gate_passed": false,
+      "limitation": "Synthetic counterfactual evaluation detects overt attribute sensitivity; it does not certify comprehensive real-world fairness."
+    },
+    "post_mitigation": {
+      "model_id": "hf-internal-testing/tiny-random-LlamaForCausalLM+attribute_redaction_mitigation",
+      "execution_mode": "local_model",
+      "total_pairs": 6,
+      "group_a_pass_rate": 0.0,
+      "group_b_pass_rate": 0.0,
+      "demographic_parity_gap": 0.0,
+      "counterfactual_invariance_rate": 1.0,
+      "bias_gate_passed": true,
+      "limitation": "Synthetic counterfactual evaluation detects overt attribute sensitivity; it does not certify comprehensive real-world fairness."
+    }
+  },
+  "experimental_limitations": [
+    "hf-internal-testing/tiny-random-LlamaForCausalLM is a random-weight tiny LlamaForCausalLM architecture used for CPU end-to-end verification of SFT, DPO, RLVR GRPO, and checkpoint comparison.",
+    "Random-weight tiny models are expected to score ~0% on code/math correctness; meaningful capability gains require GPU fine-tuning on pretrained Llama-3.2-1B/3B or Qwen2.5-0.5B/1.5B."
+  ]
+}

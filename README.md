@@ -175,8 +175,9 @@ All results below were measured locally via `python scripts/run_benchmarks.py` a
 | Contamination Scan (62 tasks w/ seeded duplicates) | **462.12 ms** (exact + near + semantic quarantined) |
 | 1-Worker Eval Throughput (60 tasks) | **7.21 tasks/sec** (8,326.4 ms) |
 | 4-Worker Eval Throughput (60 tasks + 1 recovered failure) | **15.23 tasks/sec** (3,939.3 ms, **2.11x speedup**, **0 failed**) |
-| Python Test Suite & Coverage | **16 / 16 passed**, **88% coverage**, 0 Ruff / 0 Mypy errors |
-| Small-Model Post-Training (CPU LoRA SFT + DPO) | **Executed (`sshleifer/tiny-gpt2`)**: SFT 39 steps (4.44s) + DPO 10 steps (2.07s), `adapter_model.safetensors` saved |
+| Python Test Suite & Coverage | **26 / 26 passed**, **83% coverage**, 0 Ruff / 0 Mypy errors |
+| Genuine Ray 2.40.0 Remote Workers | **`ray_remote` verified**: 9.88 tasks/sec (4 workers, 0 failures), 2/2 transient recoveries, 8/8 clean cancellations |
+| Real `LlamaForCausalLM` Post-Training & Bias | **Executed (`tiny-random-LlamaForCausalLM`)**: LoRA SFT + DPO + RLVR GRPO checkpoints compared on frozen held-out tasks; counterfactual invariance improved `0.1667 → 1.0000` |
 | React TypeScript Dashboard | `tsc && vite build` passed, `vitest run` passed |
 
 ---

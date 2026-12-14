@@ -38,7 +38,17 @@ All measurements below were executed locally via `python scripts/run_benchmarks.
 - **Regressions Automatically Flagged**: `agentic_workflows` (-50.0%), `responsible_ai` (-20.0%) -> Release Gate blocked (`release_gate_passed: false`).
 - **Training Signals Exported**: 33 SFT records, 11 DPO preference pairs, 33 GRPO reward records.
 
-## 7. Real Small-Model Post-Training Verification (CPU LoRA SFT + DPO)
-Executed via `python scripts/run_post_training.py` (`benchmarks/post_training_results.json`) using PyTorch + Hugging Face Transformers + PEFT LoRA (`r=4`) + TRL on `sshleifer/tiny-gpt2` (CPU workstation verification; not frontier-scale training):
-- **LoRA SFT (`trl.SFTTrainer`)**: 26 train examples, 39 gradient steps in **4.438s**, `training_loss: 10.824055`, held-out NLL `10.827966 → 10.827962` (`delta: -4e-06`), saved `adapter_model.safetensors`.
-- **LoRA DPO (`trl.DPOTrainer`)**: 10 exported chosen/rejected preference pairs, 10 gradient steps in **2.071s**, `training_loss: 0.693144`, saved `adapter_model.safetensors`.
+## 7. Real Llama-Architecture Evaluation, SFT, DPO, RLVR GRPO & Bias Mitigation
+Executed via `python scripts/run_llama_rlvr_experiment.py` ([benchmarks/llama_rlvr_post_training_comparison.json](../../benchmarks/llama_rlvr_post_training_comparison.json)) on `hf-internal-testing/tiny-random-LlamaForCausalLM` (`LlamaForCausalLM`, CPU verification run; not frontier-scale training):
+- **Strict Train-Only Signals**: Only `VALIDATED` + `split == "train"` records entered SFT/DPO/GRPO; frozen held-out `eval` partition hashed with SHA-256.
+- **LoRA SFT (`trl.SFTTrainer`)**: 12 steps, `train_loss: 10.300621`, `adapter_model.safetensors` saved.
+- **LoRA DPO (`trl.DPOTrainer`)**: 6 preference pairs, `train_loss: 0.692946`, `adapter_model.safetensors` saved.
+- **RLVR GRPO (`trl.GRPOTrainer` + `VerifiableRewardEngine`)**: 4 steps wired directly to `AutomatedGraderEngine` + `VerifiableRewardEngine`, `adapter_model.safetensors` saved.
+- **Held-Out Checkpoint Comparison**: Baseline, SFT, DPO, and GRPO checkpoints evaluated on identical frozen held-out tasks (Pass@1, Pass@3, Wilson 95% CI, latency recorded; random-weight tiny model scores 0% as expected).
+- **Real-Model Counterfactual Bias Mitigation**: Pre-mitigation `counterfactual_invariance_rate = 0.1667` (`bias_gate_passed: false`) → Post-mitigation (demographic attribute redaction before inference) `counterfactual_invariance_rate = 1.0000` (`bias_gate_passed: true`).
+
+## 8. Genuine Ray 2.40.0 Remote Worker Scaling & Productivity Benchmark
+Executed via `python scripts/run_ray_benchmark.py` ([benchmarks/ray_distributed_benchmark.json](../../benchmarks/ray_distributed_benchmark.json)) and `python scripts/run_productivity_benchmark.py` ([benchmarks/productivity_benchmark.json](../../benchmarks/productivity_benchmark.json)):
+- **Ray Remote Workers (`backend_used: "ray_remote"`)**: 1 worker (cold start) 1.55 tasks/sec → 2 workers 8.76 tasks/sec → 4 workers **9.88 tasks/sec** (24/24 completed, 0 failed).
+- **Recovery & Cancellation**: 2/2 injected transient failures recovered via retries (0 failed); 8/8 tasks cleanly cancelled before execution via cooperative `cancel_event`.
+- **Independent Portfolio Productivity Benchmark**: Automated task + test-suite synthesis & sandbox verification generated and verified 12 tasks / 27 test cases at 100% functional pass rate in 2,351.56 ms (**195.96 ms/verified task**).

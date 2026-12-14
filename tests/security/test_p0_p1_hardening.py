@@ -72,16 +72,46 @@ def test_grpo_rlvr_reward_function_uses_real_verifiers() -> None:
     assert reward_fn(completions=["anything"], task_id=["unknown-task"]) == [0.0]
 
 
-def test_training_signals_exclude_heldout_eval_split(tmp_path) -> None:
-    tasks = SyntheticTaskGenerator(seed=11).generate_dataset(count=20)
-    reg = DatasetRegistry(ObjectStore(tmp_path))
-    split_tasks = reg.assign_splits(tasks, group_aware=True)
-    eval_ids = {t.task_id for t in split_tasks if t.split == "eval"}
+def test_training_signals_strictly_permit_only_validated_train_split(tmp_path) -> None:
+    from evalforge.synthetic_data.schemas import ValidationStatus
+
+    tasks = SyntheticTaskGenerator(seed=11).generate_dataset(count=12)
+    # Construct explicit records across every status and split to prove strict filtering
+    labeled = [
+        tasks[0].model_copy(update={"validation_status": ValidationStatus.VALIDATED, "split": "train"}),
+        tasks[1].model_copy(update={"validation_status": ValidationStatus.VALIDATED, "split": "train"}),
+        tasks[2].model_copy(update={"validation_status": ValidationStatus.PENDING, "split": "train"}),
+        tasks[3].model_copy(update={"validation_status": ValidationStatus.REJECTED, "split": "train"}),
+        tasks[4].model_copy(update={"validation_status": ValidationStatus.QUARANTINED, "split": "train"}),
+        tasks[5].model_copy(update={"validation_status": ValidationStatus.VALIDATED, "split": "unassigned"}),
+        tasks[6].model_copy(update={"validation_status": ValidationStatus.VALIDATED, "split": "val"}),
+        tasks[7].model_copy(update={"validation_status": ValidationStatus.VALIDATED, "split": "eval"}),
+    ]
     adapter = DeterministicDevAdapter()
     harness = EvaluationHarness()
-    outcomes = [harness.evaluate_task(t, adapter) for t in split_tasks]
-    bundle = TrainingSignalPipeline(ObjectStore(tmp_path)).build_and_export("job-leak-test", outcomes)
-    assert bundle.validation_summary["excluded_heldout_or_unvalidated"] >= len(eval_ids)
+    outcomes = [harness.evaluate_task(t, adapter) for t in labeled]
+    bundle = TrainingSignalPipeline(ObjectStore(tmp_path)).build_and_export("job-strict-train", outcomes)
+    assert bundle.sft_count == 2
+    assert bundle.grpo_count == 2
+    summary = bundle.validation_summary
+    assert summary["strict_train_only_enforced"] is True
+    assert summary["excluded_by_status"]["pending"] == 1
+    assert summary["excluded_by_status"]["rejected"] == 1
+    assert summary["excluded_by_status"]["quarantined"] == 1
+    assert summary["excluded_by_split"]["unassigned"] == 1
+    assert summary["excluded_by_split"]["val"] == 1
+    assert summary["excluded_by_split"]["eval"] == 1
+
+
+def test_group_aware_splits_isolate_template_families(tmp_path) -> None:
+    tasks = SyntheticTaskGenerator(seed=22).generate_dataset(count=40)
+    reg = DatasetRegistry(ObjectStore(tmp_path))
+    split_tasks = reg.assign_splits(tasks, group_aware=True)
+    family_splits: dict[str, set[str]] = {}
+    for t in split_tasks:
+        fam = f"{t.capability}:{t.subcategory}:{t.provenance.template_id}"
+        family_splits.setdefault(fam, set()).add(t.split)
+    assert all(len(splits) == 1 for splits in family_splits.values())
 
 
 def test_grader_calibration_and_statistical_utilities() -> None:

@@ -1,0 +1,41 @@
+{
+  "execution_mode": "ray_runtime_and_distributed_recovery_benchmark",
+  "sample_size": 24,
+  "ray_scaling": [
+    {
+      "workers": 1,
+      "backend_used": "ray_remote",
+      "tasks_completed": 24,
+      "tasks_failed": 0,
+      "wall_time_ms": 15443.959,
+      "throughput_tasks_per_sec": 1.55
+    },
+    {
+      "workers": 2,
+      "backend_used": "ray_remote",
+      "tasks_completed": 24,
+      "tasks_failed": 0,
+      "wall_time_ms": 2740.229,
+      "throughput_tasks_per_sec": 8.76
+    },
+    {
+      "workers": 4,
+      "backend_used": "ray_remote",
+      "tasks_completed": 24,
+      "tasks_failed": 0,
+      "wall_time_ms": 2427.924,
+      "throughput_tasks_per_sec": 9.88
+    }
+  ],
+  "transient_failure_recovery": {
+    "injected_failures": 2,
+    "tasks_completed": 8,
+    "tasks_failed": 0,
+    "retries_performed": 2
+  },
+  "cooperative_cancellation": {
+    "submitted_tasks": 8,
+    "cancelled_before_execution": 8,
+    "executed_after_cancel": 0
+  }
+}

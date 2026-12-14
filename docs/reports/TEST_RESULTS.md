@@ -8,8 +8,8 @@ Executed locally on Windows 11 (Python 3.12.10, Node v18.19.1, 8 logical CPUs, 3
 |---|---|---|---|
 | Python Linting | `ruff check evalforge apps training tests scripts` | **PASS** | 0 errors |
 | Static Type Checking | `mypy evalforge apps` | **PASS** | 0 issues across 54 source files |
-| Python Unit, Property, Security, Integration & E2E Tests | `pytest --cov=evalforge --cov=apps --cov-report=term-missing` | **PASS** | **25/25 passed** in 25.04s |
-| Measured Code Coverage | `pytest-cov` | **84%** | 2,857 statements, 460 missed (actual unmodified coverage) |
+| Python Unit, Property, Security, Integration & E2E Tests | `pytest --cov=evalforge --cov=apps --cov-report=term-missing` | **PASS** | **26/26 passed** in 34.48s |
+| Measured Code Coverage | `pytest-cov` | **83%** | 2,900 statements, 482 missed (actual unmodified coverage) |
 | Frontend TypeScript + Production Build | `npm run build` (`tsc && vite build`) | **PASS** | 627 modules transformed, built in 7.09s |
 | Frontend Component Tests | `npm test` (`vitest run`) | **PASS** | 1/1 test file passed |
 | End-to-End 18-Step Demo | `python scripts/run_demo.py --count 60` | **PASS** | Full lifecycle executed, output in `benchmarks/demo_output.json` |

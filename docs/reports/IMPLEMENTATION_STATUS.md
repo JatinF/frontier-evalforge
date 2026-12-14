@@ -19,9 +19,9 @@ Generated from verified repository state on 2026-12-13.
 | Automated Graders & RLVR Reward Engine | IMPLEMENTED AND VERIFIED | `evalforge/graders/engine.py`, `evalforge/rewards/engine.py`, Hypothesis verified |
 | Model Adapters (Deterministic Dev, OpenAI, Anthropic, Local HF) | IMPLEMENTED AND VERIFIED (Dev) / IMPLEMENTED BUT NOT EXECUTED (External/GPU) | `evalforge/model_adapters/adapters.py` |
 | LangGraph Stateful Orchestration & MCP Server | IMPLEMENTED AND VERIFIED | `evalforge/agents/workflow.py`, `evalforge/mcp/server.py` |
-| Distributed Multi-Worker Execution & Failure Recovery | IMPLEMENTED AND VERIFIED | `evalforge/distributed/executor.py`, 2.11x 4-worker speedup & retry recovery verified |
-| Training Signal Pipeline (SFT, DPO, GRPO JSONL/Parquet) | IMPLEMENTED AND VERIFIED | `evalforge/training_signals/pipeline.py` |
-| Post-Training Entrypoints (SFT, DPO, GRPO LoRA) | IMPLEMENTED AND VERIFIED (CPU Small-Model LoRA SFT + DPO Executed; GRPO Dry-Run) | `training/sft`, `training/dpo`, `training/grpo`, `scripts/run_post_training.py`, `benchmarks/post_training_results.json` |
+| Distributed Multi-Worker Execution & Failure Recovery | IMPLEMENTED AND VERIFIED (Ray 2.40.0 `ray_remote` + Local Pool) | `evalforge/distributed/executor.py`, `benchmarks/ray_distributed_benchmark.json` (9.88 tasks/sec on 4 Ray workers) |
+| Training Signal Pipeline (Strict `VALIDATED` + `train`-Only Export) | IMPLEMENTED AND VERIFIED | `evalforge/training_signals/pipeline.py`, leakage regression tests verified |
+| Post-Training Entrypoints (Llama LoRA SFT, DPO, RLVR GRPO) | IMPLEMENTED AND VERIFIED (CPU `LlamaForCausalLM` Executed; GPU Frontier-Scale Not Run) | `scripts/run_llama_rlvr_experiment.py`, `benchmarks/llama_rlvr_post_training_comparison.json` |
 | React + TypeScript Dashboard (11 Live Views) | IMPLEMENTED AND VERIFIED | `apps/dashboard/`, `tsc && vite build` + `vitest run` passing |
 | Responsible AI & Observability (OTel, Prometheus) | IMPLEMENTED AND VERIFIED | `evalforge/responsible_ai/`, `evalforge/observability/` |
 | Docker Compose, Kubernetes, Helm, Terraform, CI/CD | IMPLEMENTED BUT NOT EXECUTED | `docker-compose.yml`, `infrastructure/`, `.github/workflows/ci.yml` — host lacks Docker/Helm/Terraform binaries |

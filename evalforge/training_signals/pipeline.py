@@ -40,12 +40,16 @@ class TrainingSignalPipeline:
         job_id: str,
         outcomes: list[TaskEvaluationOutcome],
         *,
-        allow_heldout_eval_split: bool = False,
+        require_train_split: bool = True,
     ) -> ExportedSignalBundle:
         """Generate, validate, and export SFT, DPO, and GRPO training signals.
 
-        Enforces strict leakage prevention: unvalidated, quarantined, and held-out `eval`
-        partition tasks are excluded from training exports by default.
+        Enforces strict training data integrity:
+        - ONLY tasks with `validation_status == ValidationStatus.VALIDATED` are permitted.
+        - Rejects `pending`, `rejected`, and `quarantined` tasks unconditionally.
+        - When `require_train_split=True` (default), permits ONLY `split == "train"` and
+          rejects `unassigned`, `val`, `eval`, and `quarantined` partitions to guarantee
+          zero held-out leakage.
         """
         from evalforge.synthetic_data.schemas import ValidationStatus
 
@@ -55,17 +59,17 @@ class TrainingSignalPipeline:
         grpo_records: list[dict[str, Any]] = []
         seen_sft_keys: set[str] = set()
         skipped_invalid = 0
-        excluded_heldout_or_unvalidated = 0
+        excluded_by_status: dict[str, int] = {}
+        excluded_by_split: dict[str, int] = {}
 
         for o in outcomes:
-            if o.task.validation_status in (
-                ValidationStatus.REJECTED,
-                ValidationStatus.QUARANTINED,
-            ):
-                excluded_heldout_or_unvalidated += 1
+            if o.task.validation_status != ValidationStatus.VALIDATED:
+                st = o.task.validation_status.value
+                excluded_by_status[st] = excluded_by_status.get(st, 0) + 1
                 continue
-            if not allow_heldout_eval_split and o.task.split == "eval":
-                excluded_heldout_or_unvalidated += 1
+            if require_train_split and o.task.split != "train":
+                sp = o.task.split
+                excluded_by_split[sp] = excluded_by_split.get(sp, 0) + 1
                 continue
             if not o.task.instruction.strip() or not o.task.reference_solution.strip():
                 skipped_invalid += 1
@@ -153,13 +157,17 @@ class TrainingSignalPipeline:
             ]
         ).to_parquet(parquet_path, index=False)
 
+        excluded_total = sum(excluded_by_status.values()) + sum(excluded_by_split.values())
         validation_summary = {
             "total_outcomes": len(outcomes),
             "sft_count": len(sft_records),
             "dpo_count": len(dpo_records),
             "grpo_count": len(grpo_records),
             "skipped_invalid": skipped_invalid,
-            "excluded_heldout_or_unvalidated": excluded_heldout_or_unvalidated,
+            "excluded_heldout_or_unvalidated": excluded_total,
+            "excluded_by_status": excluded_by_status,
+            "excluded_by_split": excluded_by_split,
+            "strict_train_only_enforced": require_train_split,
             "all_rewards_bounded": all(0.0 <= r["reward"] <= 1.0 for r in grpo_records),
             "all_preferences_distinct": all(
                 r["chosen"].strip() != r["rejected"].strip() for r in dpo_records
