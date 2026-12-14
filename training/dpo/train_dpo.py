@@ -49,14 +49,13 @@ def run_dpo(
         return summary
 
     try:
+        from datasets import Dataset  # type: ignore[import-not-found]
         from peft import LoraConfig  # type: ignore[import-not-found]
         from transformers import (  # type: ignore[import-not-found]
             AutoModelForCausalLM,
             AutoTokenizer,
         )
         from trl import DPOConfig, DPOTrainer  # type: ignore[import-not-found]
-
-        from datasets import Dataset  # type: ignore[import-not-found]
     except ImportError as exc:
         raise RuntimeError(
             "Install optional ML extras (`pip install -e .[ml]`) to run live DPO training."

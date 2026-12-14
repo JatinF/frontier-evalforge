@@ -88,6 +88,9 @@ line-length = 100
 select = ["E", "F", "I", "N", "W", "UP", "B", "SIM"]
 ignore = ["B008", "E501"]
 
+[tool.ruff.lint.isort]
+known-third-party = ["datasets"]
+
 [tool.mypy]
 python_version = "3.12"
 warn_return_any = true

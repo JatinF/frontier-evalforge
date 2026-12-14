@@ -60,10 +60,9 @@ def run_grpo(
         return summary
 
     try:
+        from datasets import Dataset  # type: ignore[import-not-found]
         from peft import LoraConfig  # type: ignore[import-not-found]
         from trl import GRPOConfig, GRPOTrainer  # type: ignore[import-not-found]
-
-        from datasets import Dataset  # type: ignore[import-not-found]
     except ImportError as exc:
         raise RuntimeError(
             "Install optional ML extras (`pip install -e .[ml]`) to run live GRPO training."
