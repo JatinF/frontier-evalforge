@@ -95,9 +95,20 @@ class PersistentEvaluationWorker:
         await session.commit()
         return job
 
+    async def renew_lease(self, session: AsyncSession, job: EvaluationJobRecord) -> bool:
+        """Renew worker lease only if this worker still holds ownership (fencing check)."""
+        await session.refresh(job)
+        if job.worker_owner != self.worker_id or job.status != "RUNNING":
+            return False
+        job.lease_expires_at = datetime.now(UTC) + timedelta(seconds=self.lease_seconds)
+        await session.commit()
+        return True
+
     async def execute_claimed_job(self, session: AsyncSession, job: EvaluationJobRecord) -> dict[str, Any]:
-        """Execute a claimed job with cancellation checks, retries, and dead-letter handling."""
+        """Execute a claimed job with ownership fencing, lease renewal, cancellation, and retries."""
         try:
+            if not await self.renew_lease(session, job):
+                return {"job_id": job.id, "status": "FENCED_OWNERSHIP_LOST"}
             model_rec = await session.get(ModelConfigRecord, job.model_id)
             if model_rec is None:
                 raise RuntimeError(f"Model {job.model_id} not found")
@@ -143,8 +154,10 @@ class PersistentEvaluationWorker:
             )
             dist_res = await evaluator.run_batch(tasks, adapter)
 
-            # Check if cancellation arrived mid-flight
+            # Ownership fencing & cancellation check before committing results
             await session.refresh(job)
+            if job.worker_owner != self.worker_id:
+                return {"job_id": job.id, "status": "FENCED_OWNERSHIP_LOST"}
             if job.cancel_requested:
                 job.status = "CANCELLED"
                 job.completed_at = datetime.now(UTC)

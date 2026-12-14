@@ -108,8 +108,10 @@ jobs:
         run: |
           test -f docs/architecture/frontier-evalforge.excalidraw
           test -f docs/architecture/frontier-evalforge.svg
-      - name: Build Docker images (API & Dashboard)
+      - name: Validate Docker Compose & build images (API & Dashboard)
         run: |
+          docker compose --profile core config -q
+          docker compose --profile extended config -q
           docker build -f infrastructure/docker/Dockerfile.api -t evalforge-api:ci .
           docker build -f infrastructure/docker/Dockerfile.dashboard -t evalforge-dashboard:ci apps/dashboard
       - name: Validate Helm chart

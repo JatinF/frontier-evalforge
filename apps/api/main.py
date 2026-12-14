@@ -453,6 +453,10 @@ async def generate_dataset(
                     split=t.split,
                 )
             )
+    # Flush all parent TaskRecords before inserting child DatasetMembershipRecords (PostgreSQL FK integrity)
+    await session.flush()
+
+    for t in split_tasks:
         session.add(
             DatasetMembershipRecord(
                 dataset_id=ds_rec.id,

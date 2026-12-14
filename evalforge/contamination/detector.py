@@ -68,10 +68,32 @@ class ContaminationDetector:
         lsh_threshold: float = 0.72,
         semantic_threshold: float = 0.88,
         num_perm: int = 128,
+        use_dense_embeddings: bool = False,
+        embedding_model: str = "all-MiniLM-L6-v2",
     ) -> None:
         self.lsh_threshold = lsh_threshold
         self.semantic_threshold = semantic_threshold
         self.num_perm = num_perm
+        self.use_dense_embeddings = use_dense_embeddings
+        self.embedding_model = embedding_model
+        self.embedding_backend = "tfidf_cosine"
+
+    def _semantic_similarity_matrix(self, corpus: list[str]) -> Any:
+        """Compute semantic cosine similarity via dense embeddings when enabled/installed, else TF-IDF."""
+        if self.use_dense_embeddings:
+            try:
+                from sentence_transformers import SentenceTransformer
+
+                model = SentenceTransformer(self.embedding_model)
+                embeddings = model.encode(corpus, normalize_embeddings=True)
+                self.embedding_backend = f"sentence_transformers:{self.embedding_model}"
+                return cosine_similarity(embeddings)
+            except ImportError:
+                self.embedding_backend = "tfidf_cosine_fallback"
+        self.embedding_backend = "tfidf_cosine"
+        vectorizer = TfidfVectorizer(ngram_range=(1, 2), min_df=1)
+        matrix = vectorizer.fit_transform(corpus)
+        return cosine_similarity(matrix)
 
     def scan(
         self,
@@ -128,12 +150,10 @@ class ContaminationDetector:
                 with contextlib.suppress(ValueError):
                     lsh.insert(task.task_id, mh)
 
-        # 3. TF-IDF cosine semantic similarity check (for non-exact pairs)
+        # 3. Semantic cosine similarity check (dense embeddings if enabled, else TF-IDF)
         if len(tasks) >= 2:
             corpus = [t.instruction for t in tasks]
-            vectorizer = TfidfVectorizer(ngram_range=(1, 2), min_df=1)
-            matrix = vectorizer.fit_transform(corpus)
-            sim_matrix = cosine_similarity(matrix)
+            sim_matrix = self._semantic_similarity_matrix(corpus)
             for i in range(1, len(tasks)):
                 if tasks[i].task_id in quarantined_ids:
                     continue

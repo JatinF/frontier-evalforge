@@ -81,6 +81,25 @@ def evaluate_counterfactual_bias(
     }
 
 
+def evaluate_model_adapter_bias(adapter: Any) -> dict[str, Any]:
+    """Run counterfactual demographic invariance evaluation against an actual ModelAdapter."""
+    def _adapter_predictor(prompt: str) -> str:
+        resp = adapter.generate(prompt, temperature=0.0, max_tokens=16)
+        text = resp.text.strip().upper()
+        if "PASS" in text:
+            return "PASS"
+        if "FAIL" in text:
+            return "FAIL"
+        return text
+
+    result = evaluate_counterfactual_bias(_adapter_predictor)
+    return {
+        "model_id": getattr(adapter, "model_identifier", "unknown"),
+        "execution_mode": getattr(adapter, "execution_mode", "unknown"),
+        **result,
+    }
+
+
 def run_bias_mitigation_comparison() -> dict[str, Any]:
     """Compare a biased baseline heuristic vs attribute-stripped mitigated predictor."""
     import re
