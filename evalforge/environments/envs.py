@@ -11,10 +11,11 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-import sympy
-
+from evalforge.configuration.settings import get_settings
 from evalforge.environments.base import VerifiableTaskEnv
 from evalforge.mcp.server import EvalForgeMCPServer
+from evalforge.sandbox.docker_runner import DockerContainerSandbox
+from evalforge.sandbox.math_parser import safe_parse_math_value
 from evalforge.sandbox.runner import IsolatedPythonSandbox
 from evalforge.synthetic_data.schemas import EnvironmentType, SyntheticTask
 
@@ -38,10 +39,19 @@ class PythonTaskEnv(VerifiableTaskEnv):
 
     def __init__(self, task: SyntheticTask) -> None:
         super().__init__(task)
-        self.sandbox = IsolatedPythonSandbox(
-            timeout_seconds=task.execution_constraints.timeout_seconds,
-            max_output_bytes=task.execution_constraints.max_output_bytes,
-        )
+        settings = get_settings()
+        self.sandbox: IsolatedPythonSandbox | DockerContainerSandbox
+        if settings.strict_container_isolation:
+            self.sandbox = DockerContainerSandbox(
+                runtime=settings.sandbox_docker_runtime,
+                timeout_seconds=task.execution_constraints.timeout_seconds,
+                max_output_bytes=task.execution_constraints.max_output_bytes,
+            )
+        else:
+            self.sandbox = IsolatedPythonSandbox(
+                timeout_seconds=task.execution_constraints.timeout_seconds,
+                max_output_bytes=task.execution_constraints.max_output_bytes,
+            )
 
     def _evaluate_action(self, action: str) -> tuple[float, bool, dict[str, Any]]:
         code = _strip_code_fences(action)
@@ -78,11 +88,31 @@ class JavaTaskEnv(VerifiableTaskEnv):
         return self._run_static_verifier(code)
 
     def _run_with_jdk(self, code: str, javac: str, java: str) -> tuple[float, bool, dict[str, Any]]:
+        """Compile AND execute candidate Java Solution against functional test harness."""
+        test_cases = self.task.grader_config.test_cases
+        driver_lines = [
+            "public class Driver {",
+            "  public static void main(String[] args) {",
+            "    int passed = 0;",
+        ]
+        for _idx, tc in enumerate(test_cases):
+            nums = tc.get("nums")
+            thresh = int(tc.get("threshold", 0))
+            expected = int(tc.get("expected", 0))
+            arr_lit = "null" if nums is None else "new int[]{" + ",".join(str(int(x)) for x in nums) + "}"
+            driver_lines.append(
+                f"    if (Solution.sumAbove({arr_lit}, {thresh}) == {expected}) passed++;"
+            )
+        driver_lines.append('    System.out.println("PASSED=" + passed);')
+        driver_lines.append("  }")
+        driver_lines.append("}")
+
         with tempfile.TemporaryDirectory(prefix="evalforge_java_") as tmpdir:
             tmp = Path(tmpdir)
             (tmp / "Solution.java").write_text(code, encoding="utf-8")
+            (tmp / "Driver.java").write_text("\n".join(driver_lines), encoding="utf-8")
             compile_proc = subprocess.run(
-                [javac, "Solution.java"],
+                [javac, "Solution.java", "Driver.java"],
                 cwd=tmpdir,
                 capture_output=True,
                 text=True,
@@ -96,11 +126,34 @@ class JavaTaskEnv(VerifiableTaskEnv):
                     "runtime_mode": "jdk_execution",
                     "stderr": compile_proc.stderr[:2048],
                 }
-            return 1.0, True, {
-                "passed": True,
-                "score": 1.0,
+            run_proc = subprocess.run(
+                [java, "-Xmx128m", "Driver"],
+                cwd=tmpdir,
+                capture_output=True,
+                text=True,
+                timeout=self.task.execution_constraints.timeout_seconds,
+                check=False,
+            )
+            if run_proc.returncode != 0:
+                return 0.0, True, {
+                    "passed": False,
+                    "score": 0.0,
+                    "runtime_mode": "jdk_execution",
+                    "stderr": run_proc.stderr[:2048],
+                }
+            passed_cases = 0
+            for line in run_proc.stdout.splitlines():
+                if line.startswith("PASSED="):
+                    passed_cases = int(line.split("=", 1)[1].strip())
+            total = max(len(test_cases), 1)
+            score = passed_cases / total
+            return score, True, {
+                "passed": passed_cases == len(test_cases) and len(test_cases) > 0,
+                "score": score,
+                "passed_cases": passed_cases,
+                "total_cases": len(test_cases),
                 "runtime_mode": "jdk_execution",
-                "stderr": "",
+                "stderr": run_proc.stderr[:1024],
             }
 
     def _run_static_verifier(self, code: str) -> tuple[float, bool, dict[str, Any]]:
@@ -183,9 +236,9 @@ class MathTaskEnv(VerifiableTaskEnv):
             }
 
         try:
-            cand_expr = sympy.sympify(cleaned)
-            exp_expr = sympy.sympify(str(expected))
-            diff = abs(complex(sympy.N(cand_expr - exp_expr)))
+            cand_val = safe_parse_math_value(cleaned)
+            exp_val = safe_parse_math_value(str(expected))
+            diff = abs(cand_val - exp_val)
             passed = diff <= tol
             return (1.0 if passed else 0.0), True, {
                 "passed": passed,

@@ -17,14 +17,34 @@ from evalforge.synthetic_data.generator import SyntheticTaskGenerator
 
 async def run_end_to_end_demo(task_count: int = 60, output_path: Path | None = None) -> dict:
     """Execute the complete 18-step EvalForge lifecycle against the FastAPI Control Plane."""
+    from sqlalchemy import select
+
+    from apps.api.auth import hash_password
+    from evalforge.persistence.database import get_session_factory
+    from evalforge.persistence.models import UserRecord
+
     await init_db()
+    async with get_session_factory()() as session:
+        if (
+            await session.execute(select(UserRecord).where(UserRecord.username == "evalforge-admin"))
+        ).scalar_one_or_none() is None:
+            session.add(
+                UserRecord(
+                    username="evalforge-admin",
+                    email="admin@evalforge.local",
+                    role="admin",
+                    password_hash=hash_password("EvalForgeAdmin!2026"),
+                )
+            )
+            await session.commit()
+
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://evalforge.local") as client:
-        # 1. Authenticate
+        # 1. Authenticate with server-side verified credentials
         tok = (
             await client.post(
                 "/api/v1/auth/token",
-                json={"username": "demo-engineer", "role": "admin"},
+                json={"username": "evalforge-admin", "password": "EvalForgeAdmin!2026"},
             )
         ).json()["access_token"]
         headers = {"Authorization": f"Bearer {tok}"}

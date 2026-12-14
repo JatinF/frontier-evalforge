@@ -11,7 +11,12 @@ All security tests live in `tests/security/test_security_boundaries.py` and `tes
 2. **Read-Only SQL Fixtures (`evalforge/environments/envs.py`)**:
    - Verified rejection of `DROP TABLE` / mutating SQL statements before execution + `PRAGMA query_only = ON`.
 3. **API Authentication & RBAC (`apps/api/auth.py`)**:
-   - Verified JWT token issuance and `403 Forbidden` enforcement when `viewer` role attempts privileged mutation (`POST /api/v1/models`).
+   - Verified PBKDF2-HMAC-SHA256 salted password verification against server-side `UserRecord` (rejecting invalid credentials with `401` and never accepting client-supplied roles on token issuance).
+   - Verified `403 Forbidden` enforcement when `viewer` role attempts privileged mutations (`POST /api/v1/models`) or audit access (`GET /api/v1/audit/events`).
+4. **Hardened Sandbox, Parent-Side Answer Isolation & Safe Math Parser**:
+   - Verified expected answers never enter the untrusted Python child process (`evalforge/sandbox/runner.py`).
+   - Verified fail-closed `DockerContainerSandbox` behavior when strict container isolation is unavailable (`evalforge/sandbox/docker_runner.py`).
+   - Verified constrained AST math parser blocks `__import__` and excessive exponents (`evalforge/sandbox/math_parser.py`).
 4. **MCP Tool Least-Privilege Enforcement (`evalforge/mcp/server.py`)**:
    - Verified role allowlist rejection (`permission_denied`) and strict Pydantic schema validation (`invalid_arguments`).
 5. **Responsible AI Controls (`evalforge/responsible_ai/controls.py`)**:

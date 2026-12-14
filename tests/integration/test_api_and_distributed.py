@@ -43,7 +43,26 @@ def test_langgraph_agentic_workflow_executes_full_loop() -> None:
 
 @pytest.mark.asyncio
 async def test_api_end_to_end_lifecycle_and_idempotency(tmp_path) -> None:
+    from sqlalchemy import select
+
+    from apps.api.auth import hash_password
+    from evalforge.persistence.database import get_session_factory
+    from evalforge.persistence.models import UserRecord
+
     await init_db()
+    async with get_session_factory()() as session:
+        for uname, email, role, pwd in [
+            ("evalforge-admin", "admin@evalforge.local", "admin", "EvalForgeAdmin!2026"),
+            ("evalforge-viewer", "viewer@evalforge.local", "viewer", "EvalForgeViewer!2026"),
+        ]:
+            if (
+                await session.execute(select(UserRecord).where(UserRecord.username == uname))
+            ).scalar_one_or_none() is None:
+                session.add(
+                    UserRecord(username=uname, email=email, role=role, password_hash=hash_password(pwd))
+                )
+        await session.commit()
+
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         assert (await client.get("/healthz")).status_code == 200
@@ -52,13 +71,16 @@ async def test_api_end_to_end_lifecycle_and_idempotency(tmp_path) -> None:
 
         tok_res = await client.post(
             "/api/v1/auth/token",
-            json={"username": "qa-bot", "role": "admin"},
+            json={"username": "evalforge-admin", "password": "EvalForgeAdmin!2026"},
         )
         assert tok_res.status_code == 200
         headers = {"Authorization": f"Bearer {tok_res.json()['access_token']}"}
 
         viewer_tok = (
-            await client.post("/api/v1/auth/token", json={"username": "viewer-1", "role": "viewer"})
+            await client.post(
+                "/api/v1/auth/token",
+                json={"username": "evalforge-viewer", "password": "EvalForgeViewer!2026"},
+            )
         ).json()["access_token"]
         forbidden = await client.post(
             "/api/v1/models",

@@ -20,11 +20,34 @@ async def test_benchmark_runner_and_api_endpoints() -> None:
     assert len(bench["distributed_scaling"]) == 2
     assert bench["distributed_scaling"][1]["retries_performed"] == 1
 
+    from sqlalchemy import select
+
+    from apps.api.auth import hash_password
+    from evalforge.persistence.database import get_session_factory
+    from evalforge.persistence.models import UserRecord
+
     await init_db()
+    async with get_session_factory()() as session:
+        if (
+            await session.execute(select(UserRecord).where(UserRecord.username == "evalforge-admin"))
+        ).scalar_one_or_none() is None:
+            session.add(
+                UserRecord(
+                    username="evalforge-admin",
+                    email="admin@evalforge.local",
+                    role="admin",
+                    password_hash=hash_password("EvalForgeAdmin!2026"),
+                )
+            )
+            await session.commit()
+
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         tok = (
-            await client.post("/api/v1/auth/token", json={"username": "e2e", "role": "admin"})
+            await client.post(
+                "/api/v1/auth/token",
+                json={"username": "evalforge-admin", "password": "EvalForgeAdmin!2026"},
+            )
         ).json()["access_token"]
         headers = {"Authorization": f"Bearer {tok}"}
 

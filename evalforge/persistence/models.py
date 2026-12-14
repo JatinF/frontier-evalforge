@@ -200,7 +200,13 @@ class EvaluationJobRecord(Base):
     execution_mode: Mapped[str] = mapped_column(
         String(32), default="deterministic_dev", nullable=False
     )
-    status: Mapped[str] = mapped_column(String(32), default="queued", nullable=False, index=True)
+    status: Mapped[str] = mapped_column(String(32), default="CREATED", nullable=False, index=True)
+    worker_owner: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
+    lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    attempt_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    max_attempts: Mapped[int] = mapped_column(Integer, default=3, nullable=False)
+    cancel_requested: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    dead_letter_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     total_tasks: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     completed_tasks: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     failed_tasks: Mapped[int] = mapped_column(Integer, default=0, nullable=False)

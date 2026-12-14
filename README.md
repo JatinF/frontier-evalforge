@@ -2,100 +2,15 @@
 
 **Verifiable AI Training, Reinforcement Learning & Evaluation Infrastructure**
 
+[![CI](https://github.com/JatinF/frontier-evalforge/actions/workflows/ci.yml/badge.svg)](https://github.com/JatinF/frontier-evalforge/actions/workflows/ci.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-blue.svg)](pyproject.toml)
-[![Coverage: 88%](https://img.shields.io/badge/Coverage-88%25-brightgreen.svg)](docs/reports/TEST_RESULTS.md)
-[![Ruff & Mypy: Passing](https://img.shields.io/badge/Lint%20%26%20Types-0%20Errors-brightgreen.svg)](docs/reports/TEST_RESULTS.md)
 
 Frontier EvalForge is a modular, production-oriented reference platform demonstrating how engineering infrastructure systematically evaluates and improves large language models through verifiable reinforcement learning environments, deterministic rewards (RLVR), synthetic task generation, contamination detection, distributed execution, and closed-loop post-training signal generation.
 
 ---
 
 ## Architecture
-
-### Interactive System Diagram (Mermaid)
-
-```mermaid
-flowchart TB
-    subgraph K8S["Kubernetes Deployment Boundary (AWS EKS / Local)"]
-        direction TB
-
-        subgraph PRES["1. Presentation Layer"]
-            direction LR
-            DASH["React + TypeScript Dashboard<br/>(11 Live Views • Recharts)"]
-            CLI["Typer CLI<br/>(evalforge)"]
-            API_CLI["REST / OpenAPI Clients<br/>(Pydantic v2 • /docs)"]
-        end
-
-        subgraph CTRL["2. Trusted Control Plane (FastAPI)"]
-            direction LR
-            AUTH["JWT Auth & RBAC<br/>(Audit Trail)"]
-            ADAPT["Model Adapters<br/>(Det-Dev • HF/Llama • OpenAI • Anthropic)"]
-            REG["Dataset Registry<br/>(SHA-256 • Disjoint Splits)"]
-            JOBS["Durable Job Control<br/>(Idempotent Replay)"]
-        end
-
-        subgraph ORCH["3. AI Orchestration & Data Quality"]
-            direction LR
-            SYNTH["Synthetic Task Engine<br/>(10 Domains • 4 Difficulties)"]
-            TAX["Taxonomy Engine<br/>(30 Subcategories)"]
-            CONTAM["Contamination Gate<br/>(SHA-256 • MinHash LSH • TF-IDF)"]
-            LG["LangGraph Orchestrator<br/>(Stateful Budgets & Traces)"]
-            MCP["MCP Tool Server<br/>(Typed • Least-Privilege RBAC)"]
-        end
-
-        subgraph SANDBOX["4. UNTRUSTED EXECUTION BOUNDARY (Isolated Sandbox / Optional gVisor)"]
-            direction LR
-            WORKERS["Distributed Workers<br/>(Ray / Bounded Multi-Worker • Retry)"]
-            ENVS["6 Verifiable Gymnasium RL Environments<br/>Python Sandbox • Java Runner • Read-Only SQL<br/>SymPy Math • MCP Tool-Use • Agentic"]
-        end
-
-        subgraph TRUSTED["5. TRUSTED EVALUATION, RLVR REWARD & POST-TRAINING"]
-            direction LR
-            GRADERS["Independent Graders<br/>(Execution • Symbolic • SQL • Trajectory)"]
-            REWARD["Verifiable Reward Engine (RLVR)<br/>(Correctness-Dominated • Hypothesis-Tested)"]
-            SIGNALS["Training Signal Export<br/>(SFT • DPO Pairs • GRPO Parquet/JSONL)"]
-            TRAIN["PEFT / LoRA Trainers<br/>(TRL SFT • DPO • GRPO)"]
-            GAPS["Capability Gap & Regression Gate<br/>(Baseline vs Candidate Δ)"]
-        end
-
-        subgraph DATA["6. Data & Artifact Plane"]
-            direction LR
-            PG["PostgreSQL / SQLite<br/>(SQLAlchemy 2.0 • Alembic)"]
-            REDIS["Redis (Optional)<br/>(Cache & Queue)"]
-            OBJ["Object Store / MinIO / S3<br/>(SHA-256 Manifests • Checkpoints)"]
-        end
-
-        subgraph GOV["7. Governance, Responsible AI & Observability"]
-            direction LR
-            OBS["OpenTelemetry • Prometheus<br/>Grafana • MLflow"]
-            RAI["Responsible AI Gate<br/>(PII Redaction • Prompt-Injection • License)"]
-            CICD["CI/CD & IaC<br/>(Docker • Helm • Terraform • GitHub Actions)"]
-        end
-
-        PRES -->|"REST / JWT"| CTRL
-        CTRL <--> ORCH
-        CTRL -->|"Untrusted Dispatch"| SANDBOX
-        WORKERS --> ENVS
-        SANDBOX -->|"Grade + Evidence"| TRUSTED
-        GRADERS --> REWARD --> SIGNALS --> TRAIN
-        REWARD --> GAPS
-        GAPS -->|"Closed-Loop Targeted Tasks"| ORCH
-        SANDBOX -->|"State & Artifacts"| DATA
-        TRUSTED -->|"Traces & Gate Checks"| GOV
-    end
-
-    style PRES fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0f172a
-    style CTRL fill:#eef2ff,stroke:#4f46e5,stroke-width:2px,color:#0f172a
-    style ORCH fill:#f5f3ff,stroke:#7c3aed,stroke-width:2px,color:#0f172a
-    style SANDBOX fill:#fef2f2,stroke:#dc2626,stroke-width:3px,stroke-dasharray: 8 4,color:#7f1d1d
-    style TRUSTED fill:#ecfdf5,stroke:#059669,stroke-width:3px,color:#064e3b
-    style DATA fill:#fffbeb,stroke:#d97706,stroke-width:2px,color:#78350f
-    style GOV fill:#ecfeff,stroke:#0891b2,stroke-width:2px,color:#155e75
-    style K8S fill:#f8fafc,stroke:#64748b,stroke-width:2px,stroke-dasharray: 6 4,color:#0f172a
-```
-
-### High-Resolution Light-Theme Architecture Diagram (SVG / Excalidraw)
 
 ![Frontier EvalForge Architecture](docs/architecture/frontier-evalforge.svg)
 

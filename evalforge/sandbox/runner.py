@@ -117,13 +117,15 @@ class IsolatedPythonSandbox:
             )
 
         effective_timeout = timeout_seconds or self.timeout_seconds
+        # Expected answers NEVER enter the untrusted child process; only inputs are passed.
+        only_inputs = [case.get("input", []) for case in test_cases]
         harness_script = """
-import json, sys, traceback
+import json, sys
 
 with open(sys.argv[1], "r", encoding="utf-8") as f:
     code = f.read()
 with open(sys.argv[2], "r", encoding="utf-8") as f:
-    cases = json.load(f)
+    inputs = json.load(f)
 entrypoint = sys.argv[3]
 
 safe_builtins = {
@@ -140,35 +142,31 @@ ns = {"__builtins__": safe_builtins}
 try:
     exec(compile(code, "<candidate>", "exec"), ns, ns)
 except Exception as exc:
-    print(json.dumps({"error": f"load_error: {exc}", "results": []}))
+    print(json.dumps({"error": f"load_error: {exc}", "outputs": []}))
     sys.exit(0)
 
 fn = ns.get(entrypoint)
 if not callable(fn):
-    print(json.dumps({"error": f"missing_entrypoint: {entrypoint}", "results": []}))
+    print(json.dumps({"error": f"missing_entrypoint: {entrypoint}", "outputs": []}))
     sys.exit(0)
 
-results = []
-for idx, case in enumerate(cases):
-    args = case.get("input", [])
-    expected = case.get("expected")
+outputs = []
+for args in inputs:
     try:
-        actual = fn(*args)
-        ok = actual == expected
-        results.append({"index": idx, "passed": ok, "actual": actual, "expected": expected})
+        outputs.append({"ok": True, "value": fn(*args)})
     except Exception as exc:
-        results.append({"index": idx, "passed": False, "error": str(exc), "expected": expected})
+        outputs.append({"ok": False, "error": str(exc)})
 
-print(json.dumps({"error": None, "results": results}))
+print(json.dumps({"error": None, "outputs": outputs}))
 """
 
         with tempfile.TemporaryDirectory(prefix="evalforge_sbx_") as tmpdir:
             tmp = Path(tmpdir)
             code_file = tmp / "candidate.py"
-            cases_file = tmp / "cases.json"
+            inputs_file = tmp / "inputs.json"
             harness_file = tmp / "harness.py"
             code_file.write_text(candidate_code, encoding="utf-8")
-            cases_file.write_text(json.dumps(test_cases), encoding="utf-8")
+            inputs_file.write_text(json.dumps(only_inputs), encoding="utf-8")
             harness_file.write_text(harness_script, encoding="utf-8")
 
             # Strip environment variables to avoid secret leakage into sandbox
@@ -185,7 +183,7 @@ print(json.dumps({"error": None, "results": results}))
                         "-I",
                         str(harness_file),
                         str(code_file),
-                        str(cases_file),
+                        str(inputs_file),
                         entrypoint,
                     ],
                     capture_output=True,
@@ -245,8 +243,22 @@ print(json.dumps({"error": None, "results": results}))
                 case_results=[],
             )
 
-        results = payload.get("results", [])
-        passed_cases = sum(1 for r in results if r.get("passed"))
+        # Trusted parent-side verification against expected outputs
+        raw_outputs = payload.get("outputs", [])
+        results: list[dict[str, Any]] = []
+        for idx, (case, out) in enumerate(zip(test_cases, raw_outputs, strict=False)):
+            expected = case.get("expected")
+            ok = bool(out.get("ok")) and (out.get("value") == expected)
+            results.append(
+                {
+                    "index": idx,
+                    "passed": ok,
+                    "actual": out.get("value"),
+                    "expected": expected,
+                    "error": out.get("error"),
+                }
+            )
+        passed_cases = sum(1 for r in results if r["passed"])
         return SandboxResult(
             passed=(passed_cases == len(test_cases) and len(test_cases) > 0),
             passed_cases=passed_cases,

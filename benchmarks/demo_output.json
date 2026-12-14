@@ -1,103 +1,103 @@
 {
   "execution_mode": "deterministic_dev_end_to_end_demo",
   "dataset": {
-    "dataset_id": "72281dfc-1d0d-4f47-a0b7-5e4049babf39",
+    "dataset_id": "65889556-06bc-4243-9591-2b052998cdf4",
     "name": "evalforge-demo",
-    "version": "v1.0.1797197001",
-    "task_count": 62,
+    "version": "v1.0.1797209061",
+    "task_count": 32,
     "splits": {
-      "train": 23,
-      "eval": 7,
+      "train": 16,
       "val": 3,
-      "quarantined": 29
+      "eval": 2,
+      "quarantined": 11
     },
-    "manifest_hash": "c100b33fcbab36791493169129e255b4a1f0beb851d3ac2b09ec698f6aaf17b6",
-    "artifact_uri": "local://datasets/evalforge-demo/v1.0.1797197001/manifest.json",
+    "manifest_hash": "ef6a487c6b9bb8743dcbb8e9e14c9fc1d6268850b64efcbbc954fff7dcfc32b2",
+    "artifact_uri": "local://datasets/evalforge-demo/v1.0.1797209061/manifest.json",
     "quality_gate_status": "review_required",
     "validation": {
-      "validated": 62,
+      "validated": 32,
       "rejected": 0
     },
     "contamination": {
-      "quarantined_count": 29,
+      "quarantined_count": 11,
       "exact_duplicates": 1,
-      "near_duplicates": 25,
-      "semantic_matches": 3
+      "near_duplicates": 9,
+      "semantic_matches": 1
     }
   },
   "taxonomy_coverage": {
     "total_subcategories": 30,
-    "covered_subcategories": 29,
-    "coverage_ratio": 0.9667
+    "covered_subcategories": 21,
+    "coverage_ratio": 0.7
   },
   "baseline_evaluation": {
-    "job_id": "29c604d4-70ac-4ad6-8591-fb899a2e39d8",
-    "pass_rate": 0.6667,
-    "mean_reward": 0.6925,
+    "job_id": "784aa175-0067-4462-b4b2-b6e32858a652",
+    "pass_rate": 0.7619,
+    "mean_reward": 0.7774,
     "training_signals": {
-      "sft_count": 33,
-      "dpo_count": 11,
-      "grpo_count": 33
+      "sft_count": 19,
+      "dpo_count": 5,
+      "grpo_count": 19
     }
   },
   "candidate_evaluation": {
-    "job_id": "5b6fd56a-6e40-4918-be84-600e94269070",
-    "pass_rate": 0.7879,
-    "mean_reward": 0.7886
+    "job_id": "69c2628c-d980-4846-889a-809444e70ccb",
+    "pass_rate": 0.8571,
+    "mean_reward": 0.8592
   },
   "model_comparison": {
     "comparable": true,
-    "baseline_model": "baseline-det-60",
-    "candidate_model": "candidate-det-60",
+    "baseline_model": "baseline-det-30",
+    "candidate_model": "candidate-det-30",
     "baseline_execution_mode": "deterministic_dev",
     "candidate_execution_mode": "deterministic_dev",
-    "overall_pass_rate_delta": 0.1212,
-    "mean_reward_delta": 0.0961,
+    "overall_pass_rate_delta": 0.0952,
+    "mean_reward_delta": 0.0818,
     "capability_deltas": {
       "agentic_workflows": {
-        "baseline_pass_rate": 0.75,
-        "candidate_pass_rate": 0.25,
+        "baseline_pass_rate": 1.0,
+        "candidate_pass_rate": 0.5,
         "delta": -0.5,
         "regressed": true
       },
       "data_engineering": {
-        "baseline_pass_rate": 0.25,
+        "baseline_pass_rate": 0.3333,
         "candidate_pass_rate": 1.0,
-        "delta": 0.75,
+        "delta": 0.6667,
         "regressed": false
       },
       "reasoning": {
-        "baseline_pass_rate": 0.8,
+        "baseline_pass_rate": 0.6667,
         "candidate_pass_rate": 1.0,
-        "delta": 0.2,
+        "delta": 0.3333,
         "regressed": false
       },
       "responsible_ai": {
-        "baseline_pass_rate": 0.8,
-        "candidate_pass_rate": 0.6,
-        "delta": -0.2,
-        "regressed": true
-      },
-      "software_engineering": {
-        "baseline_pass_rate": 0.8571,
-        "candidate_pass_rate": 0.8571,
+        "baseline_pass_rate": 1.0,
+        "candidate_pass_rate": 1.0,
         "delta": 0.0,
         "regressed": false
       },
+      "software_engineering": {
+        "baseline_pass_rate": 1.0,
+        "candidate_pass_rate": 0.8333,
+        "delta": -0.1667,
+        "regressed": true
+      },
       "tool_usage": {
-        "baseline_pass_rate": 0.5,
-        "candidate_pass_rate": 0.875,
-        "delta": 0.375,
+        "baseline_pass_rate": 0.6,
+        "candidate_pass_rate": 0.8,
+        "delta": 0.2,
         "regressed": false
       }
     },
     "regressions": [
       "agentic_workflows",
-      "responsible_ai"
+      "software_engineering"
     ],
     "release_gate_passed": false
   },
-  "capability_gaps_found": 21,
+  "capability_gaps_found": 19,
   "targeted_followup_tasks_generated": 9,
   "langgraph_trace": [
     {
@@ -118,7 +118,7 @@
     {
       "stage": "evaluation_and_gap_analysis",
       "pass_rate": 0.75,
-      "mean_reward": 0.7573,
+      "mean_reward": 0.758,
       "gaps_found": 2
     },
     {
@@ -127,8 +127,8 @@
     }
   ],
   "responsible_ai_gate": {
-    "pii_findings_count": 3,
-    "prompt_injection_signals": 2,
+    "pii_findings_count": 2,
+    "prompt_injection_signals": 0,
     "license_compliant": true,
     "quality_gate_passed": true,
     "limitations": [
@@ -138,7 +138,7 @@
     "details": {
       "license_name": "Apache-2.0",
       "contamination_gate_passed": true,
-      "actual_pass_rate": 0.7879,
+      "actual_pass_rate": 0.8571,
       "min_pass_rate": 0.5
     }
   }

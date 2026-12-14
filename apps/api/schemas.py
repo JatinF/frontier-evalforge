@@ -7,9 +7,17 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 
-class TokenRequest(BaseModel):
+class UserRegisterRequest(BaseModel):
     username: str = Field(min_length=2, max_length=64)
-    role: str = Field(default="engineer", pattern="^(viewer|engineer|admin)$")
+    email: str = Field(min_length=5, max_length=255)
+    password: str = Field(min_length=8, max_length=128)
+
+
+class TokenRequest(BaseModel):
+    """Password-authenticated login request (role is always derived server-side)."""
+
+    username: str = Field(min_length=2, max_length=64)
+    password: str = Field(min_length=8, max_length=128)
 
 
 class TokenResponse(BaseModel):
@@ -42,6 +50,12 @@ class EvaluationJobRequest(BaseModel):
     split: str = Field(default="all", pattern="^(all|train|val|eval)$")
     idempotency_key: str | None = None
     num_workers: int = Field(default=4, ge=1, le=16)
+    async_mode: bool = False
+
+
+class ContaminationReviewRequest(BaseModel):
+    review_status: str = Field(pattern="^(quarantined|confirmed_contaminated|approved_clean)$")
+    reviewer_note: str = Field(default="", max_length=500)
 
 
 class TrainingJobRequest(BaseModel):

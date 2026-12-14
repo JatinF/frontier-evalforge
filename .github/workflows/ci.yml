@@ -9,6 +9,20 @@ on:
 jobs:
   python-quality-and-tests:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16.6-alpine
+        env:
+          POSTGRES_USER: evalforge
+          POSTGRES_PASSWORD: evalforge_ci_password
+          POSTGRES_DB: evalforge
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,15 +31,32 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+          pip install -e ".[dev,postgres]"
       - name: Ruff lint
         run: ruff check evalforge apps training tests scripts
       - name: Mypy typecheck
         run: mypy evalforge apps
-      - name: Pytest with coverage
+      - name: Pytest with coverage (SQLite + Security + Property + E2E)
         run: pytest --cov=evalforge --cov=apps --cov-report=term-missing --cov-report=xml
-      - name: Run reproducible local demo smoke test
-        run: python scripts/run_demo.py --count 24
+      - name: PostgreSQL integration test
+        env:
+          EVALFORGE_DATABASE_URL: postgresql+asyncpg://evalforge:evalforge_ci_password@localhost:5432/evalforge
+          EVALFORGE_SYNC_DATABASE_URL: postgresql+psycopg://evalforge:evalforge_ci_password@localhost:5432/evalforge
+        run: |
+          alembic upgrade head
+          pytest tests/integration/test_api_and_distributed.py
+      - name: Run reproducible local demo & benchmark smoke test
+        run: |
+          python scripts/run_demo.py --count 24 --output benchmarks/ci_demo_output.json
+          python scripts/run_benchmarks.py
+      - name: Upload coverage and benchmark artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: evalforge-ci-reports
+          path: |
+            coverage.xml
+            benchmarks/ci_demo_output.json
+            benchmarks/local_benchmark_results.json
 
   java-runner-tests:
     runs-on: ubuntu-latest
@@ -46,14 +77,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Install & build dashboard
+      - name: Install, build, and test dashboard
         working-directory: apps/dashboard
         run: |
           npm ci || npm install
           npm run build
           npm test
 
-  infrastructure-validation:
+  docker-k8s-and-security:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -61,12 +92,19 @@ jobs:
         run: |
           test -f docs/architecture/frontier-evalforge.excalidraw
           test -f docs/architecture/frontier-evalforge.svg
+      - name: Build Docker images (API & Dashboard)
+        run: |
+          docker build -f infrastructure/docker/Dockerfile.api -t evalforge-api:ci .
+          docker build -f infrastructure/docker/Dockerfile.dashboard -t evalforge-dashboard:ci apps/dashboard
       - name: Validate Helm chart
         uses: azure/setup-helm@v4
       - run: helm lint infrastructure/helm/frontier-evalforge
-      - name: Validate Terraform
+      - name: Validate Terraform templates
         uses: hashicorp/setup-terraform@v3
       - working-directory: infrastructure/terraform
         run: |
           terraform init -backend=false
           terraform validate
+      - name: Secret pattern scan
+        run: |
+          ! grep -rnE "(sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})" evalforge apps training infrastructure scripts docs

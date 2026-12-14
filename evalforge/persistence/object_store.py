@@ -31,13 +31,27 @@ class ObjectStore:
         """Compute deterministic SHA-256 digest."""
         return hashlib.sha256(data).hexdigest()
 
-    def put_bytes(self, namespace: str, filename: str, data: bytes) -> StoredArtifact:
-        """Store raw bytes under namespace and return content fingerprint."""
+    def put_bytes(
+        self,
+        namespace: str,
+        filename: str,
+        data: bytes,
+        *,
+        overwrite: bool = False,
+    ) -> StoredArtifact:
+        """Store raw bytes under namespace (write-once by default to enforce immutability)."""
         digest = self.compute_sha256(data)
         target_dir = self.root_dir / namespace
         target_dir.mkdir(parents=True, exist_ok=True)
         target_path = target_dir / filename
-        target_path.write_bytes(data)
+        if target_path.exists() and not overwrite:
+            existing_hash = self.compute_sha256(target_path.read_bytes())
+            if existing_hash != digest:
+                raise FileExistsError(
+                    f"Immutable artifact collision at {namespace}/{filename}; overwrite is disabled"
+                )
+        else:
+            target_path.write_bytes(data)
         return StoredArtifact(
             uri=f"local://{namespace}/{filename}",
             content_hash=digest,
@@ -45,18 +59,25 @@ class ObjectStore:
             path=target_path,
         )
 
-    def put_json(self, namespace: str, filename: str, payload: Any) -> StoredArtifact:
+    def put_json(
+        self, namespace: str, filename: str, payload: Any, *, overwrite: bool = False
+    ) -> StoredArtifact:
         """Serialize JSON deterministically and store."""
         encoded = json.dumps(payload, sort_keys=True, indent=2).encode("utf-8")
-        return self.put_bytes(namespace, filename, encoded)
+        return self.put_bytes(namespace, filename, encoded, overwrite=overwrite)
 
     def put_jsonl(
-        self, namespace: str, filename: str, records: list[dict[str, Any]]
+        self,
+        namespace: str,
+        filename: str,
+        records: list[dict[str, Any]],
+        *,
+        overwrite: bool = False,
     ) -> StoredArtifact:
         """Store newline-delimited JSON records."""
         lines = [json.dumps(r, sort_keys=True) for r in records]
         encoded = ("\n".join(lines) + ("\n" if lines else "")).encode("utf-8")
-        return self.put_bytes(namespace, filename, encoded)
+        return self.put_bytes(namespace, filename, encoded, overwrite=overwrite)
 
     def resolve_uri(self, uri: str) -> Path:
         """Resolve local:// URI to filesystem path safely."""

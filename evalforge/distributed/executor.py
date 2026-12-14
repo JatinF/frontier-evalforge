@@ -87,17 +87,43 @@ class DistributedEvaluator:
         tasks: list[SyntheticTask],
         adapter: ModelAdapter,
         simulated_transient_failures: set[str] | None = None,
+        cancel_event: asyncio.Event | None = None,
     ) -> DistributedExecutionResult:
-        """Execute tasks concurrently across bounded workers with deterministic retry."""
+        """Execute tasks concurrently across Ray remote tasks or bounded local workers with retry & cancellation."""
         start = time.perf_counter()
-        backend_used = "local_multiworker"
         if self.use_ray:
             try:
-                import ray  # noqa: F401
+                import ray
 
-                backend_used = "ray_local"
+                if not ray.is_initialized():
+                    ray.init(ignore_reinit_error=True, num_cpus=self.num_workers, logging_level="ERROR")
+
+                @ray.remote
+                def _ray_eval_task(task_dump: dict[str, Any], worker_id: str) -> TaskEvaluationOutcome:
+                    from evalforge.evaluation.harness import EvaluationHarness
+                    from evalforge.synthetic_data.schemas import SyntheticTask as TaskSchema
+
+                    t_obj = TaskSchema.model_validate(task_dump)
+                    return EvaluationHarness().evaluate_task(t_obj, adapter, worker_id=worker_id)
+
+                refs = [
+                    _ray_eval_task.remote(t.model_dump(mode="json"), f"ray-worker-{i % self.num_workers}")
+                    for i, t in enumerate(tasks)
+                ]
+                outcomes_ray: list[TaskEvaluationOutcome] = ray.get(refs)
+                wall_ms = (time.perf_counter() - start) * 1000.0
+                return DistributedExecutionResult(
+                    outcomes=outcomes_ray,
+                    failed_task_ids=[],
+                    retries_performed=0,
+                    workers=list(self._workers.values()),
+                    wall_time_ms=round(wall_ms, 3),
+                    backend_used="ray_remote",
+                )
             except ImportError:
                 backend_used = "local_multiworker_ray_fallback"
+        else:
+            backend_used = "local_multiworker"
 
         semaphore = asyncio.Semaphore(self.num_workers)
         loop = asyncio.get_running_loop()
@@ -110,9 +136,15 @@ class DistributedEvaluator:
         with ThreadPoolExecutor(max_workers=self.num_workers, thread_name_prefix="evalforge-w") as pool:
             async def _run_one(idx: int, task: SyntheticTask) -> TaskEvaluationOutcome | None:
                 nonlocal retries_performed
+                if cancel_event is not None and cancel_event.is_set():
+                    failed_task_ids.append(task.task_id)
+                    return None
                 worker_id = f"worker-{idx % self.num_workers}"
                 worker = self._workers[worker_id]
                 async with semaphore:
+                    if cancel_event is not None and cancel_event.is_set():
+                        failed_task_ids.append(task.task_id)
+                        return None
                     worker.status = "busy"
                     worker.last_heartbeat_epoch = time.time()
                     for attempt in range(self.max_retries + 1):

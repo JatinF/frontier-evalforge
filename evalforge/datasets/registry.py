@@ -43,8 +43,13 @@ class DatasetRegistry:
         train_ratio: float = 0.6,
         val_ratio: float = 0.2,
         eval_ratio: float = 0.2,
+        group_aware: bool = True,
     ) -> list[SyntheticTask]:
-        """Deterministically partition tasks into train/val/eval by content_hash."""
+        """Deterministically partition tasks into train/val/eval.
+
+        When `group_aware=True`, tasks sharing the same `(capability, subcategory, template_id)`
+        family are bucketed together so parameterized template variants do not leak across splits.
+        """
         total_ratio = train_ratio + val_ratio + eval_ratio
         if abs(total_ratio - 1.0) > 1e-6:
             raise ValueError("Split ratios must sum to 1.0")
@@ -54,7 +59,14 @@ class DatasetRegistry:
             if task.validation_status == ValidationStatus.QUARANTINED:
                 assigned.append(task.model_copy(update={"split": "quarantined"}))
                 continue
-            bucket = int(task.content_hash[:8], 16) / 0xFFFFFFFF
+            if group_aware and task.provenance.template_id:
+                family_key = (
+                    f"{task.capability}:{task.subcategory}:{task.provenance.template_id}"
+                ).encode()
+                key_hash = hashlib.sha256(family_key).hexdigest()
+            else:
+                key_hash = task.content_hash
+            bucket = int(key_hash[:8], 16) / 0xFFFFFFFF
             if bucket < train_ratio:
                 split = "train"
             elif bucket < train_ratio + val_ratio:

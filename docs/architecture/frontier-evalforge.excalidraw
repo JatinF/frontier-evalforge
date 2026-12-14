@@ -36,6 +36,6 @@
     {"id": "row5-t", "type": "text", "x": 72, "y": 936, "width": 1450, "height": 24, "text": "1. Baseline Eval -> 2. Capability Gaps -> 3. Targeted Synth Gen -> 4. Contamination Gate -> 5. Sandboxed RLVR -> 6. SFT/DPO/GRPO -> 7. Regression Gate", "fontSize": 14, "strokeColor": "#eff6ff"}
   ],
   "appState": {
-    "viewBackgroundColor": "#f8fafc"
+    "viewBackgroundColor": "transparent"
   }
 }

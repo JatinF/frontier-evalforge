@@ -39,16 +39,34 @@ class TrainingSignalPipeline:
         self,
         job_id: str,
         outcomes: list[TaskEvaluationOutcome],
+        *,
+        allow_heldout_eval_split: bool = False,
     ) -> ExportedSignalBundle:
-        """Generate, validate, and export SFT, DPO, and GRPO training signals."""
+        """Generate, validate, and export SFT, DPO, and GRPO training signals.
+
+        Enforces strict leakage prevention: unvalidated, quarantined, and held-out `eval`
+        partition tasks are excluded from training exports by default.
+        """
+        from evalforge.synthetic_data.schemas import ValidationStatus
+
         now = datetime.now(UTC).isoformat()
         sft_records: list[dict[str, Any]] = []
         dpo_records: list[dict[str, Any]] = []
         grpo_records: list[dict[str, Any]] = []
         seen_sft_keys: set[str] = set()
         skipped_invalid = 0
+        excluded_heldout_or_unvalidated = 0
 
         for o in outcomes:
+            if o.task.validation_status in (
+                ValidationStatus.REJECTED,
+                ValidationStatus.QUARANTINED,
+            ):
+                excluded_heldout_or_unvalidated += 1
+                continue
+            if not allow_heldout_eval_split and o.task.split == "eval":
+                excluded_heldout_or_unvalidated += 1
+                continue
             if not o.task.instruction.strip() or not o.task.reference_solution.strip():
                 skipped_invalid += 1
                 continue
@@ -100,7 +118,7 @@ class TrainingSignalPipeline:
                     }
                 )
 
-            # 3. GRPO / RLVR reward record
+            # 3. GRPO / RLVR reward record (preserves trusted task_spec for live RLVR grading)
             grpo_records.append(
                 {
                     **base_meta,
@@ -110,6 +128,7 @@ class TrainingSignalPipeline:
                     "reward": o.reward.total_reward,
                     "reward_components": o.reward.to_dict(),
                     "trajectory_steps": o.grade.trajectory_steps,
+                    "task_spec": o.task.model_dump(mode="json"),
                 }
             )
 
@@ -140,6 +159,7 @@ class TrainingSignalPipeline:
             "dpo_count": len(dpo_records),
             "grpo_count": len(grpo_records),
             "skipped_invalid": skipped_invalid,
+            "excluded_heldout_or_unvalidated": excluded_heldout_or_unvalidated,
             "all_rewards_bounded": all(0.0 <= r["reward"] <= 1.0 for r in grpo_records),
             "all_preferences_distinct": all(
                 r["chosen"].strip() != r["rejected"].strip() for r in dpo_records

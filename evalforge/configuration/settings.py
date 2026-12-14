@@ -35,6 +35,8 @@ class Settings(BaseSettings):
     sandbox_timeout_seconds: int = 10
     sandbox_max_memory_mb: int = 256
     sandbox_max_output_bytes: int = 65536
+    strict_container_isolation: bool = False
+    sandbox_docker_runtime: str | None = None
     enable_ray: bool = False
     redis_url: str | None = None
     minio_endpoint: str | None = None

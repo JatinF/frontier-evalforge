@@ -13,14 +13,22 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.api.auth import create_access_token, require_roles
+from apps.api.auth import (
+    authenticate_user,
+    create_access_token,
+    hash_password,
+    require_roles,
+    validate_security_configuration,
+)
 from apps.api.schemas import (
+    ContaminationReviewRequest,
     DatasetGenerateRequest,
     EvaluationJobRequest,
     ModelRegisterRequest,
     TokenRequest,
     TokenResponse,
     TrainingJobRequest,
+    UserRegisterRequest,
 )
 from evalforge.benchmarking.runner import run_local_benchmark
 from evalforge.capability_analysis.analyzer import CapabilityAnalyzer
@@ -29,6 +37,7 @@ from evalforge.contamination.detector import ContaminationDetector
 from evalforge.datasets.registry import DatasetRegistry
 from evalforge.distributed.executor import DistributedEvaluator
 from evalforge.evaluation.harness import EvaluationHarness
+from evalforge.graders.calibration import run_grader_calibration
 from evalforge.model_adapters.adapters import build_adapter
 from evalforge.observability.telemetry import (
     EVAL_JOBS_TOTAL,
@@ -39,7 +48,7 @@ from evalforge.observability.telemetry import (
     configure_observability,
     render_prometheus_metrics,
 )
-from evalforge.persistence.database import get_db_session, init_db
+from evalforge.persistence.database import get_db_session, get_session_factory, init_db
 from evalforge.persistence.models import (
     AgentTrajectoryRecord,
     AuditEventRecord,
@@ -54,7 +63,9 @@ from evalforge.persistence.models import (
     TaxonomyCategoryRecord,
     TrainingJobRecord,
     TrainingSignalRecord,
+    UserRecord,
 )
+from evalforge.responsible_ai.bias import run_bias_mitigation_comparison
 from evalforge.responsible_ai.controls import ResponsibleAIController
 from evalforge.synthetic_data.generator import SyntheticTaskGenerator
 from evalforge.synthetic_data.schemas import (
@@ -77,8 +88,30 @@ _latest_benchmark: dict[str, Any] | None = None
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    validate_security_configuration()
     configure_observability()
     await init_db()
+    # Seed local development/test admin & viewer accounts only in non-production environments
+    settings = get_settings()
+    if settings.env in ("development", "test"):
+        async with get_session_factory()() as session:
+            for uname, email, role, pwd in [
+                ("evalforge-admin", "admin@evalforge.local", "admin", "EvalForgeAdmin!2026"),
+                ("evalforge-viewer", "viewer@evalforge.local", "viewer", "EvalForgeViewer!2026"),
+            ]:
+                exists = (
+                    await session.execute(select(UserRecord).where(UserRecord.username == uname))
+                ).scalar_one_or_none()
+                if exists is None:
+                    session.add(
+                        UserRecord(
+                            username=uname,
+                            email=email,
+                            role=role,
+                            password_hash=hash_password(pwd),
+                        )
+                    )
+            await session.commit()
     WORKER_ACTIVE_GAUGE.set(_distributed_evaluator.num_workers)
     yield
 
@@ -160,13 +193,44 @@ async def metrics() -> Response:
     return Response(content=data, media_type=content_type)
 
 
-# --- Auth ---
+# --- Auth (Server-Side Verified Identity & RBAC) ---
+
+
+@app.post("/api/v1/auth/register", status_code=201)
+async def register_user(
+    req: UserRegisterRequest,
+    session: AsyncSession = Depends(get_db_session),
+) -> dict[str, str]:
+    """Register a new user account (always assigned least-privilege `viewer` role)."""
+    existing = (
+        await session.execute(select(UserRecord).where(UserRecord.username == req.username))
+    ).scalar_one_or_none()
+    if existing is not None:
+        raise HTTPException(status_code=409, detail="Username already exists")
+    user = UserRecord(
+        username=req.username,
+        email=req.email,
+        role="viewer",
+        password_hash=hash_password(req.password),
+    )
+    session.add(user)
+    await session.flush()
+    await _audit(session, user.username, "register_user", "user", user.id, {"role": "viewer"})
+    await session.commit()
+    return {"id": user.id, "username": user.username, "role": user.role}
 
 
 @app.post("/api/v1/auth/token", response_model=TokenResponse)
-async def issue_token(req: TokenRequest) -> TokenResponse:
-    token = create_access_token(subject=req.username, role=req.role)
-    return TokenResponse(access_token=token, role=req.role)
+async def issue_token(
+    req: TokenRequest,
+    session: AsyncSession = Depends(get_db_session),
+) -> TokenResponse:
+    """Authenticate username/password and issue JWT with server-side trusted role."""
+    user = await authenticate_user(session, req.username, req.password)
+    if user is None:
+        raise HTTPException(status_code=401, detail="Invalid username or password")
+    token = create_access_token(user_id=user.id, username=user.username, role=user.role)
+    return TokenResponse(access_token=token, role=user.role)
 
 
 # --- Overview (Real DB Metrics) ---
@@ -595,12 +659,30 @@ async def submit_evaluation_job(
         dataset_id=ds_rec.id,
         split=req.split,
         execution_mode=model_rec.execution_mode,
-        status="running",
+        status="QUEUED" if req.async_mode else "RUNNING",
         total_tasks=len(tasks),
-        started_at=datetime.now(UTC),
+        started_at=None if req.async_mode else datetime.now(UTC),
     )
     session.add(job)
     await session.flush()
+
+    if req.async_mode:
+        await _audit(
+            session,
+            actor["username"],
+            "enqueue_evaluation_job",
+            "evaluation_job",
+            job.id,
+            {"model": model_rec.name, "total_tasks": len(tasks)},
+        )
+        await session.commit()
+        return {
+            "id": job.id,
+            "status": job.status,
+            "execution_mode": job.execution_mode,
+            "total_tasks": job.total_tasks,
+            "async_mode": True,
+        }
 
     adapter = build_adapter(model_rec.provider, model_rec.model_identifier, model_rec.parameters)
     evaluator = DistributedEvaluator(num_workers=req.num_workers)
@@ -685,7 +767,7 @@ async def submit_evaluation_job(
             )
         )
 
-    job.status = "completed"
+    job.status = "COMPLETED"
     job.completed_tasks = len(dist_res.outcomes)
     job.failed_tasks = len(dist_res.failed_task_ids)
     job.pass_rate = summary.pass_rate
@@ -1054,10 +1136,75 @@ async def get_infrastructure_workers() -> dict[str, Any]:
     }
 
 
+@app.post("/api/v1/evaluations/jobs/{job_id}/cancel")
+async def cancel_evaluation_job(
+    job_id: str,
+    session: AsyncSession = Depends(get_db_session),
+    actor: dict[str, str] = Depends(require_roles("engineer", "admin")),
+) -> dict[str, Any]:
+    job = await session.get(EvaluationJobRecord, job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Evaluation job not found")
+    if job.status in ("COMPLETED", "FAILED", "CANCELLED"):
+        return {"id": job.id, "status": job.status, "cancel_requested": job.cancel_requested}
+    job.cancel_requested = True
+    if job.status in ("CREATED", "QUEUED", "RETRYING"):
+        job.status = "CANCELLED"
+        job.completed_at = datetime.now(UTC)
+    await _audit(session, actor["username"], "cancel_evaluation_job", "evaluation_job", job.id)
+    await session.commit()
+    return {"id": job.id, "status": job.status, "cancel_requested": job.cancel_requested}
+
+
+@app.patch("/api/v1/contamination/findings/{finding_id}/review")
+async def review_contamination_finding(
+    finding_id: str,
+    req: ContaminationReviewRequest,
+    session: AsyncSession = Depends(get_db_session),
+    actor: dict[str, str] = Depends(require_roles("engineer", "admin")),
+) -> dict[str, Any]:
+    finding = await session.get(ContaminationFindingRecord, finding_id)
+    if finding is None:
+        raise HTTPException(status_code=404, detail="Contamination finding not found")
+    finding.review_status = req.review_status
+    finding.quarantined = req.review_status != "approved_clean"
+    finding.details = {
+        **dict(finding.details or {}),
+        "reviewed_by": actor["username"],
+        "reviewer_note": req.reviewer_note,
+    }
+    await _audit(
+        session,
+        actor["username"],
+        "review_contamination_finding",
+        "contamination_finding",
+        finding.id,
+        {"review_status": req.review_status},
+    )
+    await session.commit()
+    return {
+        "id": finding.id,
+        "review_status": finding.review_status,
+        "quarantined": finding.quarantined,
+        "details": finding.details,
+    }
+
+
+@app.get("/api/v1/graders/calibration")
+async def get_grader_calibration() -> dict[str, Any]:
+    return run_grader_calibration()
+
+
+@app.get("/api/v1/responsible-ai/bias")
+async def get_responsible_ai_bias() -> dict[str, Any]:
+    return run_bias_mitigation_comparison()
+
+
 @app.get("/api/v1/audit/events")
 async def list_audit_events(
     limit: int = Query(default=100, ge=1, le=500),
     session: AsyncSession = Depends(get_db_session),
+    _actor: dict[str, str] = Depends(require_roles("engineer", "admin")),
 ) -> list[dict[str, Any]]:
     rows = (
         (

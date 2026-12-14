@@ -20,8 +20,7 @@
     </marker>
   </defs>
 
-  <!-- Crisp Light Background -->
-  <rect width="1800" height="1180" fill="#f8fafc"/>
+  <!-- Transparent Canvas Background (adapts seamlessly to GitHub light & dark themes) -->
 
   <!-- Top Title Bar -->
   <rect x="30" y="20" width="1740" height="68" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" filter="url(#cardShadow)"/>
@@ -41,8 +40,8 @@
   <circle cx="1628" cy="53" r="6" fill="#3b82f6"/>
   <text x="1644" y="58" fill="#1e40af" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="700">K8s Cluster</text>
 
-  <!-- Outer Kubernetes Cluster Boundary -->
-  <rect x="30" y="106" width="1740" height="1044" rx="16" fill="#ffffff" stroke="#94a3b8" stroke-width="2.2" stroke-dasharray="10 6"/>
+  <!-- Outer Kubernetes Cluster Boundary (Transparent fill) -->
+  <rect x="30" y="106" width="1740" height="1044" rx="16" fill="none" stroke="#64748b" stroke-width="2.5" stroke-dasharray="10 6"/>
   <rect x="54" y="92" width="420" height="28" rx="6" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2"/>
   <text x="68" y="111" fill="#334155" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="800" letter-spacing="0.6">KUBERNETES DEPLOYMENT BOUNDARY (EKS / LOCAL)</text>
 
